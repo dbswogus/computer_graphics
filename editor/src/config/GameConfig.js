@@ -62,7 +62,7 @@ const GAME_CONFIG = {
   input : {
     deadZone : 0.12,
 // 조이스틱 미세 입력 무시 범위. 0 이상 1 미만.
-    joystickX : 800,
+    joystickX : 1400,
 // 조이스틱 중심 X, UI 논리 픽셀.
     joystickY : 850,
 // 조이스틱 중심 Y, UI 논리 픽셀.
@@ -83,12 +83,12 @@ const GAME_CONFIG = {
     joystickKnobTravel : 0.68,
 // 반경에 대한 손잡이 이동 배율.
     theme : {
-      ink : '#344638',
-      muted : '#788271',
-      green : '#466744',
-      dark : '#2f4932',
+      ink : '#4a2e1c',
+      muted : '#7d5f44',
+      green : '#94602f',
+      dark : '#5c3d26',
       cream : '#f5efdf',
-      line : '#d9ddca',
+      line : '#d9bd8e',
       orange : '#c57c4b',
       paper : '#fffcf3'
     }
@@ -108,12 +108,12 @@ const GAME_CONFIG = {
     autoFit : true,
 // true면 맵 전체가 safeArea 안에 들어오게 거리와 중심을 맞춥니다. false면 zoom을 사용.
     safeArea : {
-      left : 60,
-      right : 60,
-      top : 115,
-      bottom : 262,
+      left : 40,
+      right : 40,
+      top : 135,
+      bottom : 165,
 // 맵을 맞출 화면 여백, UI 논리 픽셀(1600×1000). 아래쪽은 조이스틱 자리입니다.
-      quizTop : 215
+      quizTop : 240
 // O/X 문제가 표시되는 맵의 위쪽 여백.
     }
     ,

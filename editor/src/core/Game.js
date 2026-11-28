@@ -281,6 +281,9 @@ function action(id) {
   }
   if((id==='guide'&&PageUI.page('drawGuide').enabled===false)||(id==='select'&&PageUI.page('drawSelect').enabled===false)){screen='title';dirty=true;return;}
   if(id==='start'||id==='replay'){MapEditor.playProject();return;}
+  // 표지의 출발 버튼: 옹기가 굴러가는 연출이 끝나면 TitleRoll이 옹기 선택 화면으로 넘깁니다.
+  if(id==='select'&&screen==='title'&&TitleRoll.begin())return;
+  if(id==='title')TitleRoll.reset();
   if(id.startsWith('pot')) {
     const index = Number(id.slice(3));
     if(Number.isInteger(index) && index >= 0 && index < COLLECTION.length) selected = index;

@@ -9,7 +9,7 @@ const PageUI = (() => {
   function worldBackground() {
     if (!['play','arrival','monologue'].includes(screen)) return undefined;
     const id = screen==='arrival' ? mapping.play : mapping[screen];
-    return page(id).background || '#dce1d4';
+    return page(id).background || '#2e1e14';   // 게임 화면 바탕: 표지 전시실과 같은 짙은 갈색(UI 편집기 '바탕색'으로 변경 가능)
   }
 
   /** UI만 그리는 편집 미리보기에는 바탕색 자체를 표시합니다. */
@@ -46,7 +46,7 @@ const PageUI = (() => {
    * @returns {object} 수정값을 적용한 좌표·문구·색. 버튼 내부 장식은 독립 요소로 등록하지 않음. */
   function resolve(type,raw){
     if(locked||!pageId)return raw;
-    const id=type==='button'?'button:'+raw.id:type+':'+(counts[type]=(counts[type]||0)+1);
+    const id=type==='button'?'button:'+raw.id:raw.key?type+':'+raw.key:type+':'+(counts[type]=(counts[type]||0)+1);
     const p=page(),change=p.elements?.[id]||{},item={...raw,...change,id,type};
     if(type==='text'){item.color=change.color||p.textColor||raw.color;item.width=Math.max(20,...String(item.text).split('\n').map(t=>t.length*(item.size||24)*.62));item.height=String(item.text).split('\n').length*(item.size||24)*1.3;}
     if(type==='button'){if(raw.id==='page-next')item.hidden=false;item.action=change.action||raw.id;item.color=change.color||p.textColor||raw.color;item.background=change.background||raw.background;const target={select:'drawSelect',guide:'drawGuide'}[raw.id];if(target&&page(target).enabled===false)item.hidden=true;}

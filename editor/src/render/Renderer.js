@@ -62,9 +62,31 @@ function mix(a, b, t) {
  * 주의: 위 목록은 본문에서 참조하는 함수 순서이며 조건문에 따라 일부는 호출되지 않습니다.
  */
 function rgb(h) {
-  return [parseInt(h.slice(1, 3), 16) / 255,
+  const c = [parseInt(h.slice(1, 3), 16) / 255,
   parseInt(h.slice(3, 5), 16) / 255,
   parseInt(h.slice(5, 7), 16) / 255];
+  return WARM_TONE ? warmTone(h, c) : c;
+}
+/* 갈색 톤 통일: 3D 맵의 초록·청록·회녹색(색상각 65°~215°)을 같은 밝기의 갈색 계열로 바꿉니다.
+ * 빨강·주황·갈색 옹기와 무채색은 그대로 둡니다. 원래 색으로 되돌리려면 WARM_TONE = false. */
+const WARM_TONE = true;
+const warmCache = new Map();
+/** @param key {string} 원래 16진 색(캐시 키). @param c {number[]} 0~1 RGB. @returns {number[]} 갈색 톤으로 바꾼 RGB. */
+function warmTone(key, [r, g, b]) {
+  if(warmCache.has(key)) return warmCache.get(key);
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min, l = (max + min) / 2;
+  let out = [r, g, b];
+  if(d > .02) {
+    let h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    h = (h * 60 + 360) % 360;
+    if(h >= 65 && h <= 215) {
+      const s = d / (1 - Math.abs(2 * l - 1)), nh = 30 + (h - 65) / 150 * 6, ns = Math.min(.5, Math.max(.24, s * 1.15));
+      const k = n => (n + nh / 30) % 12, a = ns * Math.min(l, 1 - l);
+      out = [0, 8, 4].map(n => l - a * Math.max(- 1, Math.min(k(n) - 3, 9 - k(n), 1)));
+    }
+  }
+  warmCache.set(key, out);
+  return out;
 }
 /**
  * [읽기 9: 렌더링 기반 / 함수 번호 4] identity
@@ -649,7 +671,13 @@ function scene(clear = true) {
   }
   else if(screen === 'title') {
     vp = ortho(0, 16, 0, 10, - 30, 30);
-    pot(mul(translate(11.65, 4.72, 0), mul(rx(.14), ry(- .18))), 0, 0, 2.0);
+    // 표지 옹기: 왼쪽 언덕 꼭대기에 서 있다가 출발하면 언덕·글자를 따라 굴러갑니다(TitleRoll, ui/TitleBackground.js).
+    // 표지가 픽셀 캐릭터 옹기를 쓰면(TitleRoll.pixel) 3D 옹기 대신 UI 캔버스에서 그리도록 초당 12번 다시 그리기만 요청합니다.
+    if(TitleRoll.pixel) TitleRoll.tick();
+    else {
+      const p = TitleRoll.pose();
+      pot(mul(translate(p.x, p.y, 0), mul(rx(.14), ry(- .18))), 0, p.roll, p.size);
+    }
   }
   else if(screen === 'select') {
     vp = ortho(0, 16, 0, 10, - 30, 30);

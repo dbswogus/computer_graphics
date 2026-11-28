@@ -1,4 +1,4 @@
-// 담당: 물리 | physicsConfig.js | 편집기에서 담당별 내보내기로 생성
+// 담당: 물리 | PhysicsConfig.js | 편집기에서 담당별 내보내기로 생성
 const TEAM_PHYSICS_SOURCE = {
   "kind": "onggi-team-physics",
   "version": 1,

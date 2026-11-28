@@ -4,7 +4,7 @@ const TEAM_UI_SOURCE = {
   "version": 1,
   "assets": [],
   "settings": {
-    "fontFamily": "onggi_asset17956344917472owtmm9",
+    "fontFamily": "onggi_asset1795887679606ph4prxt",
     "fontScale": 1,
     "imageAssetId": "",
     "imageX": 1100,
@@ -24,7 +24,7 @@ const TEAM_UI_SOURCE = {
       "STAGE_MONOLOGUES_10": "그런데 바닥에 금이 가 있네… 오래 머물면 안 되겠어.",
       "STAGE_MONOLOGUES_11": "한 칸씩 건너서 가운데 내 자리로 돌아가자.",
       "STAGE_MONOLOGUES_12": "조금만 더. 곧 친구들을 만날 수 있을 거야!",
-      "header_01": "ㅁㄴㅇㄹㄴㅁㅇㄹ\n",
+      "header_01": "데굴데굴 옹기종기",
       "photoPlaceholder_01": "실제 소장품 사진 확인 예정",
       "drawTitle_01": "데굴데굴 옹기",
       "drawTitle_02": "내 자리로 돌아가는 길",
@@ -34,6 +34,7 @@ const TEAM_UI_SOURCE = {
       "drawTitle_06": "옹기와 함께 출발하기  →",
       "drawTitle_07": "“내 이름표가 있는 곳으로!”",
       "drawTitle_08": "사진 · 소장품 정보는 확인 전 자리표시자입니다.",
+      "drawTitle_09": "내 자리로 갈 수 있게 도와줘!",
       "drawSelect_01": "어떤 옹기와 함께할까요?",
       "drawSelect_02": "모양을 기억해 주세요. 전시실에서 내 이름표를 찾아요.",
       "drawSelect_03": "선택",
@@ -226,57 +227,57 @@ const TEAM_UI_SOURCE = {
       },
       "drawTitle": {
         "label_01": {
-          "x": 100,
-          "y": 188
+          "x": 488,
+          "y": 440
         },
         "text_01": {
-          "x": 96,
-          "y": 280,
-          "fontSize": 78
+          "x": 160,
+          "y": 168,
+          "fontSize": 36
         },
         "text_02": {
-          "x": 100,
-          "y": 360,
-          "fontSize": 38
-        },
-        "text_03": {
-          "x": 102,
-          "y": 452,
-          "fontSize": 26
-        },
-        "text_04": {
-          "x": 102,
-          "y": 496,
-          "fontSize": 26
-        },
-        "text_05": {
-          "x": 102,
-          "y": 557,
-          "fontSize": 22
-        },
-        "btn_01": {
-          "x": 100,
-          "y": 626,
-          "width": 338,
-          "height": 78
-        },
-        "fillRound_01": {
-          "x": 860,
-          "y": 178,
-          "width": 610,
-          "height": 620,
-          "radius": 270
-        },
-        "text_06": {
-          "x": 1165,
-          "y": 760,
+          "x": 488,
+          "y": 477,
           "fontSize": 24
         },
+        "text_03": {
+          "x": 336,
+          "y": 604,
+          "fontSize": 20
+        },
+        "text_04": {
+          "x": 336,
+          "y": 634,
+          "fontSize": 20
+        },
+        "text_05": {
+          "x": 488,
+          "y": 612,
+          "fontSize": 17
+        },
+        "btn_01": {
+          "x": 136,
+          "y": 496,
+          "width": 400,
+          "height": 64
+        },
+        "fillRound_01": {
+          "x": 40,
+          "y": 440,
+          "width": 60,
+          "height": 60,
+          "radius": 30
+        },
+        "text_06": {
+          "x": 488,
+          "y": 612,
+          "fontSize": 17
+        },
         "line_01": {
-          "x1": 100,
-          "y1": 873,
-          "x2": 1500,
-          "y2": 873
+          "x1": 0,
+          "y1": 0,
+          "x2": 0,
+          "y2": 0
         },
         "text_07": {
           "x": 1500,
@@ -390,7 +391,7 @@ const TEAM_UI_SOURCE = {
         },
         "text_12": {
           "x": 800,
-          "y": 965,
+          "y": 976,
           "fontSize": 17
         },
         "stats": {
@@ -520,7 +521,7 @@ const TEAM_UI_SOURCE = {
         },
         "text_05": {
           "x": 100,
-          "y": 945,
+          "y": 976,
           "fontSize": 18
         },
         "btn_01": {
@@ -554,38 +555,39 @@ const TEAM_UI_SOURCE = {
         },
         "fillRound_03": {
           "x": 370,
-          "y": 678,
+          "y": 658,
           "width": 330,
           "height": 49,
           "radius": 13
         },
         "text_01": {
           "x": 535,
-          "y": 702,
+          "y": 682,
           "fontSize": 23
         },
         "text_02": {
           "x": 395,
-          "y": 749,
+          "y": 757,
           "fontSize": 17
         },
         "text_03": {
           "x": 1470,
-          "y": 749,
+          "y": 757,
           "fontSize": 17
         },
         "text_04": {
           "x": 395,
+          "y": 808,
           "fontSize": 25
         },
         "text_05": {
           "x": 395,
-          "y": 911,
+          "y": 906,
           "fontSize": 17
         },
         "btn_01": {
           "x": 1239,
-          "y": 865,
+          "y": 840,
           "width": 240,
           "height": 58
         }
@@ -614,8 +616,8 @@ const TEAM_UI_SOURCE = {
           "fontSize": 16
         },
         "text_02": {
-          "x": 1535,
-          "y": 132,
+          "x": 68,
+          "y": 952,
           "fontSize": 19
         },
         "fillRound_02": {
@@ -631,22 +633,22 @@ const TEAM_UI_SOURCE = {
           "fontSize": 22
         },
         "line_01": {
-          "x1": 1279,
-          "y1": 845,
-          "x2": 1401,
-          "y2": 845,
+          "x1": 1339,
+          "y1": 623,
+          "x2": 1461,
+          "y2": 623,
           "lineWidth": 2
         },
         "line_02": {
-          "x1": 1340,
-          "y1": 784,
-          "x2": 1340,
-          "y2": 906,
+          "x1": 1400,
+          "y1": 562,
+          "x2": 1400,
+          "y2": 684,
           "lineWidth": 2
         },
         "text_04": {
-          "x": 1340,
-          "y": 934,
+          "x": 1400,
+          "y": 712,
           "fontSize": 22
         },
         "fillRound_03": {
@@ -804,7 +806,7 @@ const TEAM_UI_SOURCE = {
         },
         "text_13": {
           "x": 1500,
-          "y": 963,
+          "y": 976,
           "fontSize": 17
         },
         "record": {
@@ -854,30 +856,158 @@ const TEAM_UI_SOURCE = {
         "drawTitle": {
           "elements": {
             "button:select": {
-              "x": 103,
-              "y": 748
-            },
-            "text:1": {
-              "x": 119,
-              "y": 61,
-              "text": "컴퓨터그래픽스 4조 · 옹기종기"
-            },
-            "text:3": {
-              "x": 123,
-              "y": 187
-            },
-            "text:4": {
-              "x": 119,
-              "y": 276
-            },
-            "text:5": {
-              "x": 130,
-              "y": 363
+              "x": 136,
+              "y": 496,
+              "color": "#efdcb4",
+              "background": "#94602f"
             }
           },
           "extras": [],
           "enabled": true,
           "background": "#f5efdf"
+        },
+        "drawSelect": {
+          "elements": {
+            "text:17": {
+              "size": 10
+            },
+            "text:23": {
+              "hidden": true
+            },
+            "shape:9": {
+              "x": 990,
+              "y": 230
+            },
+            "text:24": {
+              "y": 256,
+              "size": 16,
+              "color": "#241a00"
+            },
+            "text:20": {
+              "x": 1025,
+              "y": 625,
+              "size": 21
+            },
+            "text:21": {
+              "x": 1025,
+              "y": 655,
+              "size": 21
+            },
+            "text:22": {
+              "x": 1025,
+              "size": 19
+            },
+            "text:18": {
+              "y": 520,
+              "size": 29
+            },
+            "text:19": {
+              "size": 19
+            },
+            "shape:3": {
+              "x": 369,
+              "y": 294
+            },
+            "button:guide": {
+              "x": 1077,
+              "y": 800
+            },
+            "button:title": {
+              "x": 71,
+              "y": 800
+            },
+            "text:2": {
+              "x": 81,
+              "y": 210
+            },
+            "text:3": {
+              "x": 80
+            },
+            "text:1": {
+              "x": 90
+            },
+            "shape:1": {
+              "x": 71,
+              "y": 293
+            }
+          },
+          "extras": [],
+          "enabled": true
+        },
+        "drawFinish": {
+          "elements": {
+            "button:select": {
+              "x": 795,
+              "y": 800
+            },
+            "button:replay": {
+              "x": 1211,
+              "y": 800
+            },
+            "text:12": {
+              "x": 825
+            },
+            "text:13": {
+              "x": 825
+            },
+            "text:14": {
+              "x": 825
+            },
+            "text:15": {
+              "x": 825
+            },
+            "text:11": {
+              "text": "일제강점기"
+            },
+            "text:1": {
+              "x": 85
+            },
+            "text:2": {
+              "x": 85
+            },
+            "text:3": {
+              "x": 85
+            },
+            "text:header": {
+              "x": 100
+            }
+          },
+          "extras": [],
+          "enabled": true
+        },
+        "drawStory": {
+          "elements": {
+            "button:story-next": {
+              "x": 1022,
+              "y": 819
+            },
+            "shape:2": {
+              "x": 1000,
+              "y": 199
+            },
+            "text:6": {
+              "y": 753
+            }
+          },
+          "extras": [],
+          "enabled": true
+        },
+        "drawMonologue": {
+          "elements": {
+            "shape:3": {
+              "x": 371,
+              "y": 640
+            },
+            "text:1": {
+              "y": 663
+            },
+            "shape:2": {
+              "x": 103,
+              "y": 694
+            }
+          },
+          "extras": [],
+          "enabled": true
         }
       },
       "extraPages": [],

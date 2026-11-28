@@ -26,6 +26,7 @@ const UI_TEXT = {
   "drawTitle_06" : "옹기와 함께 출발하기  →",
   "drawTitle_07" : "“내 이름표가 있는 곳으로!”",
   "drawTitle_08" : "사진 · 소장품 정보는 확인 전 자리표시자입니다.",
+  "drawTitle_09" : "내 자리로 갈 수 있게 도와줘!",
   "drawSelect_01" : "어떤 옹기와 함께할까요?",
   "drawSelect_02" : "모양을 기억해 주세요. 전시실에서 내 이름표를 찾아요.",
   "drawSelect_03" : "선택",
