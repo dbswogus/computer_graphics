@@ -175,7 +175,8 @@ function fail(reason, thrown = false) {
   fallReason = reason;
   fallTime = 0;
   failures ++;
-  void AssetBank.playEffect('fail');
+  // 깨지는 소리 대신 부드러운 "휘~ 툭"(떨어짐) / "통"(물레에 튕김). GameSound.js
+  GameSound.fall(thrown ? 'hit' : 'fall');
   toast = '';
   toastTime = 0;
   clearInput();
@@ -211,6 +212,9 @@ function beginArrival() {
   arrival = {
     t : 0,
     duration : 1.6,
+    zoomTime : 2.2,
+    // 옹기가 자리에 앉은 뒤에도 줌인을 마치고 arrivalHold초 동안 보여 줍니다.
+    hold : 2.2 - 1.6 + GAME_CONFIG.camera.arrivalHold,
     x : px,
     z : pz,
     y : py,
@@ -238,8 +242,8 @@ function beginArrival() {
  * 주의: 위 목록은 본문에서 참조하는 함수 순서이며 조건문에 따라 일부는 호출되지 않습니다.
  */
 function tickArrival(dt) {
-  arrival.t = Math.min(arrival.duration, arrival.t + dt);
-  const q = arrival.t / arrival.duration,
+  arrival.t = Math.min(arrival.duration + arrival.hold, arrival.t + dt);
+  const q = Math.min(1, arrival.t / arrival.duration),
   e = q * q *(3 - 2 * q);
   px = mix(arrival.x, arrival.toX, e);
   pz = mix(arrival.z, arrival.toZ, e);
@@ -250,7 +254,7 @@ function tickArrival(dt) {
   if(q === 1) {
     rollQ = [0, 0, 0, 1];
     angle = tiltZ = 0;
-    screen = 'finish';
+    if(arrival.t >= arrival.duration + arrival.hold) screen = 'finish';
   }
   dirty = true;
 }

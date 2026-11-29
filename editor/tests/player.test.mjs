@@ -46,7 +46,7 @@ export async function runPlayerTests(base, html) {
   for(let index=0;index<run('STAGES.length');index++){
     run('var goal=STAGES[stage].route.at(-1);px=goal[0];pz=goal[1];vx=vz=0;tick(1/120);');finishAddedPages();
   }
-  run('for(let i=0;i<250;i++)tick(1/120);');assert(run("screen==='finish'"),'all player maps finish');
+  run('for(let i=0;i<500;i++)tick(1/120);');assert(run("screen==='finish'"),'all player maps finish');
   run("action('replay')");finishAddedPages();assert(run("screen==='play'&&stage===0"),'player replay');
   return 'PASS: single HTML embedded project/scripts/assets; no editor UI/runtime; initialization, control selection, pot selection, physics, full campaign and replay (mock DOM/GPU).';
 }

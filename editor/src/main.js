@@ -16,9 +16,9 @@ function frame(ms) {
   const dt = last ? Math.min((ms - last) / 1000, GAME_CONFIG.physics.maxFrameDelta) : 0;
   last = ms;
   // 편집 중에는 게임의 물리/3D 렌더링을 쉬어 편집 UI에 자원을 사용합니다.
-  if (screen === 'editor') { acc = 0; requestAnimationFrame(frame); return; }
+  if (screen === 'editor') { acc = 0; GameSound.roll(0, false, R); requestAnimationFrame(frame); return; }
   // 조작 선택·설정 창이 열려 있으면 시간만 멈추고 화면은 계속 그립니다.
-  if (GyroInput.isChoosing()) { acc = 0; if (!document.hidden) render(); requestAnimationFrame(frame); return; }
+  if (GyroInput.isChoosing()) { acc = 0; GameSound.roll(0, false, R); if (!document.hidden) render(); requestAnimationFrame(frame); return; }
   if(! document.hidden) {
     acc += dt;
     while(acc >= GAME_CONFIG.physics.fixedStep) {
@@ -27,6 +27,8 @@ function frame(ms) {
     }
     render();
   }
+  // 구르는 소리: 바닥 위를 굴러가는 동안만, 속도에 맞춰 작게 냅니다.
+  GameSound.roll(Math.hypot(vx, vz), screen === 'play' && ! falling && ! done && ! document.hidden && ! SettingsMenu.isOpen(), R);
   requestAnimationFrame(frame);
 }
 Object.defineProperty(window, 'onggiState', {

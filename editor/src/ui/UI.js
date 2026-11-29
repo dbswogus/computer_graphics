@@ -452,16 +452,11 @@ function museumPhoto(x, y, w, h, id, radius = 16) {
   ctx.save();
   round(x, y, w, h, radius);
   ctx.clip();
-  if(isPixel()) {   // 메뉴 창 화면: 사진을 1/4 크기로 줄였다가 그대로 키워 픽셀 그림처럼
-    const sx = Math.max(1, Math.round(w / 4)), sy = Math.max(1, Math.round(h / 4));
-    if(! museumPhoto.cv) museumPhoto.cv = document.createElement('canvas');
-    const cv = museumPhoto.cv; cv.width = sx; cv.height = sy;
-    cv.getContext('2d').drawImage(image, (image.width - sw) / 2, (image.height - sh) / 2, sw, sh, 0, 0, sx, sy);
-    const smooth = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(cv, 0, 0, sx, sy, x, y, w, h);
-    ctx.imageSmoothingEnabled = smooth;
-  }
-  else ctx.drawImage(image, (image.width - sw) / 2, (image.height - sh) / 2, sw, sh, x, y, w, h);
+  // 소장품 사진은 픽셀 화면에서도 선명하게(부드러운 확대·축소) 그립니다.
+  const smooth = ctx.imageSmoothingEnabled, quality = ctx.imageSmoothingQuality;
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(image, (image.width - sw) / 2, (image.height - sh) / 2, sw, sh, x, y, w, h);
+  ctx.imageSmoothingEnabled = smooth; ctx.imageSmoothingQuality = quality;
   ctx.restore();
   return true;
 }
@@ -802,8 +797,10 @@ function drawPlay() {
     text(quiz.question, 800, 148, size, C.ink, 700, 'center');
     text('O 또는 X 방 중앙의 표시를 밟으세요', 800, 185, 22, C.green, 600, 'center');
   }
-  for(let i = Math.max(0,Math.min(stage-1,STAGES.length-3)); i < Math.min(STAGES.length,Math.max(3,stage+2)); i ++) {
-    const x = 1065 + (i-Math.max(0,Math.min(stage-1,STAGES.length-3))) * 120;
+  // 맵 표시는 최대 4칸. 맵이 더 많으면 현재 맵이 보이도록 창을 옮깁니다.
+  const shownStages = Math.min(STAGES.length, 4), firstStage = Math.max(0, Math.min(stage - 1, STAGES.length - shownStages));
+  for(let i = firstStage; i < firstStage + shownStages; i ++) {
+    const x = 1065 + (i - firstStage) * 120;
     fillRound(x, UI_LAYOUT.drawPlay.fillRound_01.y, UI_LAYOUT.drawPlay.fillRound_01.width, UI_LAYOUT.drawPlay.fillRound_01.height, i === stage ? C.green : isPixel() ? PIX.paper : '#e7e9dc', UI_LAYOUT.drawPlay.fillRound_01.radius);
     text((i < stage ? '✓ ' : '') + STAGES [i].name, x + 56, UI_LAYOUT.drawPlay.text_01.y, UI_LAYOUT.drawPlay.text_01.fontSize, i === stage ? '#fff' : C.muted, 700, 'center');
   }
@@ -992,8 +989,15 @@ function drawHomeLabel() {
   y = 1.9,
   z = goal [1] + .7,
   [sx, sy] = projectToUI(m, x, y, z);
-  fillRound(sx - 107, sy - 75, UI_LAYOUT.drawHomeLabel.fillRound_01.width, UI_LAYOUT.drawHomeLabel.fillRound_01.height, C.paper, UI_LAYOUT.drawHomeLabel.fillRound_01.radius);
-  text(COLLECTION [selected].name + UI_TEXT.drawHomeLabel_01, sx, sy - 51, UI_LAYOUT.drawHomeLabel.text_01.fontSize, C.green, 700, 'center');
+  // 이름표 상자는 글자 길이에 맞추고, 화면 밖으로 나가지 않게 안쪽으로 밀어 넣습니다. 세로 줄은 그대로 도착 지점을 가리킵니다.
+  const label = COLLECTION [selected].name + UI_TEXT.drawHomeLabel_01, size = UI_LAYOUT.drawHomeLabel.text_01.fontSize, box = UI_LAYOUT.drawHomeLabel.fillRound_01;
+  ctx.save();
+  ctx.font = isPixel() ? pixelFont(size * StudioUI.settings.fontScale) : `700 ${size * StudioUI.settings.fontScale}px ${GAME_CONFIG.ui.fontFamily}`;
+  const width = Math.max(box.width, ctx.measureText(label).width + 36);
+  ctx.restore();
+  const margin = 20, left = Math.max(margin, Math.min(W - margin - width, sx - width / 2));
+  fillRound(left, sy - 75, width, box.height, C.paper, box.radius);
+  text(label, left + width / 2, sy - 51, size, C.green, 700, 'center');
   line(sx, sy - 24, sx, sy - 7, isPixel() ? PIX.outer : '#789068', UI_LAYOUT.drawHomeLabel.line_01.lineWidth);
 }
 /**

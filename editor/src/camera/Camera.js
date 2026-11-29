@@ -81,12 +81,25 @@ function cameraEye(size, cx, cz, offsetY = 0) {
   return [cx, s * size - c * offsetY, cz + c * size + s * offsetY, 1];
 }
 const fittedViews = new WeakMap();
+// 마지막으로 맞춘 화면의 거리·중심·이동값. 도착 줌인에서 이 값에서 출발합니다.
+let fittedInfo = null;
+/** @param st {object} 스테이지. @param amount {number} 0(전체 화면)~1(옹기 가까이). @returns {Float32Array} 도착한 옹기 쪽으로 다가간 뷰.
+ * 거리는 GAME_CONFIG.camera.arrivalZoom 배로 줄고, 옹기가 화면 가운데보다 조금 아래에 오도록 옮깁니다. */
+function arrivalView(st, amount) {
+  const fitted = fittedView(st), info = fittedInfo;
+  if(! info || amount <= 0) return fitted;
+  const e = amount * amount * (3 - 2 * amount), goal = st.route.at(- 1);
+  const size = mix(info.size, info.size * GAME_CONFIG.camera.arrivalZoom, e), cx = mix(info.cx, goal [0], e), cz = mix(info.cz, goal [1] + .2, e);
+  worldEye = cameraEye(size, cx, cz);
+  return mul(translate(mix(info.shiftX, 0, e), mix(info.shiftY, - .12, e), 0), cameraView(size, cx, cz));
+}
 /** @param st {object} 스테이지. @returns {Float32Array} 평평할 때 safeArea에 꽉 차고, 최대로 기울여도 화면 밖으로 나가지 않는 뷰.
  * 맵과 카메라 설정이 그대로면 계산 결과를 재사용합니다. */
 function fittedView(st) {
   const camera = GAME_CONFIG.camera, b = st.bounds, key = JSON.stringify(camera), cached = fittedViews.get(b);
   if(cached?.key === key) {
     worldEye = cached.eye;
+    fittedInfo = cached.info;
     return cached.view;
   }
   const area = camera.safeArea,
@@ -104,7 +117,7 @@ function fittedView(st) {
       const t = projectedExtent(base, b, Math.cos(a) * LIMIT, Math.sin(a) * LIMIT);
       return t [0] + shiftX >= - 1 && t [1] + shiftX <= 1 && t [2] + shiftY >= - 1 && t [3] + shiftY <= 1;
     });
-    return { inside, view : mul(translate(shiftX, shiftY, 0), base) };
+    return { inside, view : mul(translate(shiftX, shiftY, 0), base), shiftX, shiftY };
   };
   // 작은 size일수록 크게 보입니다. 들어맞는 가장 작은 값을 이분 탐색합니다.
   let low = 2, high = 120;
@@ -113,8 +126,9 @@ function fittedView(st) {
     if(attempt(middle).inside) high = middle;
     else low = middle;
   }
-  const view = attempt(high).view, eye = cameraEye(high, cx, cz);
-  fittedViews.set(b, { key, view, eye });
+  const best = attempt(high), view = best.view, eye = cameraEye(high, cx, cz);
+  fittedInfo = { size : high, cx, cz, shiftX : best.shiftX, shiftY : best.shiftY };
+  fittedViews.set(b, { key, view, eye, info : fittedInfo });
   worldEye = eye;
   return view;
 }
@@ -129,6 +143,8 @@ function fittedView(st) {
  */
 function getWorldViewProjection() {
   const camera = GAME_CONFIG.camera;
+  // 마지막 맵 도착 연출: 내 옹기가 제자리에 들어가는 동안 카메라가 다가갑니다.
+  if(camera.autoFit && STAGES [stage]?.bounds && screen === 'arrival' && arrival) return arrivalView(STAGES [stage], Math.min(1, arrival.t / arrival.zoomTime));
   if(camera.autoFit && STAGES [stage]?.bounds) return fittedView(STAGES [stage]);
   if(camera.mode === 'perspective') {
     const size = 9.375 / camera.zoom / Math.tan(camera.fieldOfViewDegrees * Math.PI / 360);

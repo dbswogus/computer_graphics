@@ -9,7 +9,9 @@ const PageUI = (() => {
   function worldBackground() {
     if (!['play','arrival','monologue'].includes(screen)) return undefined;
     const id = screen==='arrival' ? mapping.play : mapping[screen];
-    return page(id).background || '#2e1e14';   // 게임 화면 바탕: 표지 전시실과 같은 짙은 갈색(UI 편집기 '바탕색'으로 변경 가능)
+    // UI 편집기에서 바탕색을 정하지 않았으면 맵 꾸미기(테마)의 바탕색을 씁니다.
+    const st = typeof STAGES !== 'undefined' && STAGES[stage];
+    return page(id).background || (st?.editorStage && typeof mapTheme === 'function' ? mapTheme(st).background : '') || '#2e1e14';   // 게임 화면 바탕: 표지 전시실과 같은 짙은 갈색(UI 편집기 '바탕색'으로 변경 가능)
   }
 
   /** UI만 그리는 편집 미리보기에는 바탕색 자체를 표시합니다. */

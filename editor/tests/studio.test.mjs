@@ -57,7 +57,7 @@ export async function runStudioTests(base, {onExport,onFolderExport} = {}) {
     run('MapEditor.play();keys.add("ArrowRight");var initialX=px;for(let i=0;i<50;i++)tick(1/120);keys.clear();');check('px>initialX','movement');
     check('STAGES.length===2&&STAGES[0].editorStage','campaign stage count');
     run('var goal=STAGES[0].route.at(-1);px=goal[0];pz=goal[1];vx=vz=0;tick(1/120);');check("stage===1&&screen==='play'",'next custom map');
-    run('var goal=STAGES[1].route.at(-1);px=goal[0];pz=goal[1];vx=vz=0;tick(1/120);for(let i=0;i<250;i++)tick(1/120);');check("screen==='finish'",'campaign finish');
+    run('var goal=STAGES[1].route.at(-1);px=goal[0];pz=goal[1];vx=vz=0;tick(1/120);for(let i=0;i<500;i++)tick(1/120);');check("screen==='finish'",'campaign finish');
     run('MapEditor.open()');check("STAGES.length===3&&STAGES[0].name==='공방'",'original maps restored');assert.equal(liveBuffers.size,baseline,'no repeated test buffer leak');
   }
   run("StudioUI.apply({...StudioUI.exportData(),fontFamily:'serif',fontScale:1.3,layout:{drawTitle:{text_01:{x:321}}}})");check("GAME_CONFIG.ui.fontFamily==='serif'&&UI_LAYOUT.drawTitle.text_01.x===321",'UI setting applied');
@@ -286,7 +286,7 @@ export async function runStudioTests(base, {onExport,onFolderExport} = {}) {
   check("MapEditor.getSelected().skinAssetId==='image-test'",'mini-grid applies per-block skin');
   const beforePageMap=run("TeamFiles.createSource('map')");
   run('PageDesigner.refresh()');
-  const titleItem=run("PageUI.elements.find(e=>e.type==='text'&&e.text===UI_TEXT.drawTitle_01)");
+  const titleItem=run("PageUI.elements.find(e=>e.type==='text'&&e.text===UI_TEXT.drawTitle_04)");
   const legacyUIOption=elements.get('ui-element').children[0];assert(titleItem,'title text captured');
   const pageCanvas=elements.get('page-preview');
   pageCanvas.dispatch('pointerdown',{button:0,pointerId:3,clientX:(titleItem.x+3)/1600*pageCanvas.width,clientY:titleItem.y/1000*pageCanvas.height});

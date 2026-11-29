@@ -406,6 +406,40 @@ const p3 = program(`
         float crack=1.-smoothstep(width,width+.05,second-first);
         material=mix(soil,soil*.22,crack*(.75+.25*surfaceParam));
       }
+      // 맵 꾸미기 재질(Obstacles.js MAP_THEMES). p는 면 방향에 맞춘 2D 좌표, 한 칸 = 1.
+      if(kind==7) {
+        // 가마 앞 잿바닥: 흙 위에 검은 그을음 얼룩과 밝은 재 알갱이.
+        float soot=smoothstep(.5,.78,soilNoise(p*.8)+.25*soilNoise(p*3.1));
+        material=mix(soil,soil*.42,soot)+vec3(.05)*step(.94,grain(floor(p*31.)));
+      }
+      if(kind==8) {
+        // 가마 벽돌: 줄마다 반 장씩 어긋나게 쌓고 사이에 회색 줄눈.
+        vec2 b=p/vec2(.3,.14); b.x+=.5*mod(floor(b.y),2.);
+        vec2 f=fract(b), id=floor(b);
+        float joint=min(min(f.x,1.-f.x)*.3,min(f.y,1.-f.y)*.14);
+        material=color*(.78+.38*grain(id))*(1.+.16*grit+.1*patches);
+        material=mix(vec3(.6,.56,.5),material,smoothstep(.008,.014,joint));
+      }
+      if(kind==9) {
+        // 박물관 복도 돌바닥: 한 칸에 한 장, 장마다 조금씩 다른 색과 어두운 이음매.
+        vec2 f=fract(p), id=floor(p);
+        float seam=min(min(f.x,1.-f.x),min(f.y,1.-f.y));
+        material=color*(.84+.24*grain(id))*(1.+.2*patches+.08*grit);
+        material*=mix(.5,1.,smoothstep(.012,.03,seam));
+      }
+      if(kind==10) {
+        // 전시실 마루: 긴 널을 엇갈려 깔고 나뭇결을 그립니다.
+        vec2 b=p/vec2(1.2,.2); b.x+=.37*floor(b.y);
+        vec2 f=fract(b), id=floor(b);
+        float seam=min(min(f.x,1.-f.x)*1.2,min(f.y,1.-f.y)*.2);
+        material=color*(.8+.32*grain(id))*(1.+.26*(soilNoise(vec2(p.x*3.,p.y*70.))-.5));
+        material*=mix(.55,1.,smoothstep(.004,.01,seam));
+      }
+      if(kind==11) {
+        // 전시실 벽: 매끈한 회벽, 아래쪽에 나무 걸레받이.
+        material=color*(.96+.08*patches+.025*grit);
+        if(n.y<.5&&surfacePoint.y<.12) material=vec3(.4,.27,.17)*(1.+.2*(soilNoise(vec2(p.x*3.,p.y*60.))-.5));
+      }
     }
     fragColor=vec4(shade(material),1.);
   }
