@@ -63,7 +63,7 @@ const GyroInput = (() => {
   }
 
   /** @param text {string} 안내. @returns {void} 조작 선택 창이 열려 있으면 창에, 아니면(표지 버튼으로 고름) 화면 알림으로 보여 줍니다. */
-  function tell(text) {if(message)message.textContent=text;if(dialog?.hidden&&typeof notify==='function'){notify(text,3);dirty=true;}}
+  function tell(text) {text=I18N.t(text);if(message)message.textContent=text;if(dialog?.hidden&&typeof notify==='function'){notify(text,3);dirty=true;}}
 
   /** 매개변수 없음. @returns {void} 키보드·조이스틱 조작으로 바꿉니다(센서 끔). */
   function useManual() {requestId++;mode='manual';window.removeEventListener('deviceorientation',orientation);clearTimeout(timer);latest=neutral=null;if(dialog)dialog.hidden=true;clearInput();dirty=true;}
@@ -101,17 +101,17 @@ const GyroInput = (() => {
     document.body.append(dialog);message=document.getElementById('gyro-message');message.textContent='';   // 처음에는 비워 둠. 기울이기 실패 때만 이유 표시
     document.getElementById('choose-manual').onclick=useManual;
     document.getElementById('choose-gyro').onclick=enable;
-    document.getElementById('gyro-continue').onclick=()=>{if(!latest){message.textContent='센서가 아직 준비되지 않았습니다. 일반 조작을 선택할 수 있습니다.';return;}calibrate();dialog.hidden=true;};
+    document.getElementById('gyro-continue').onclick=()=>{if(!latest){message.textContent=I18N.t('센서가 아직 준비되지 않았습니다. 일반 조작을 선택할 수 있습니다.');return;}calibrate();dialog.hidden=true;};
     SettingsMenu.initialize();
     const select=document.createElement('button');select.id='control-choose';select.textContent=UI_TEXT.controls_choose;select.onclick=()=>{SettingsMenu.close();choose();};
-    const reset=document.createElement('button');reset.id='control-calibrate';reset.textContent=UI_TEXT.controls_calibrate;reset.onclick=()=>{SettingsMenu.close();if(!calibrate()){choose();message.textContent='먼저 기울이기 모드를 선택하고 센서 값을 기다려 주세요.';}};
+    const reset=document.createElement('button');reset.id='control-calibrate';reset.textContent=UI_TEXT.controls_calibrate;reset.onclick=()=>{SettingsMenu.close();if(!calibrate()){choose();message.textContent=I18N.t('먼저 기울이기 모드를 선택하고 센서 값을 기다려 주세요.');}};
     SettingsMenu.add(select);SettingsMenu.add(reset);refreshLabels();
     window.addEventListener('orientationchange',()=>{neutral=null;filter={x:0,z:0};});
     window.addEventListener('blur',()=>{filter={x:0,z:0};stamp=0;});
   }
 
   /** 매개변수 없음. @returns {void} UI 편집에서 변경한 조작 메뉴 문구를 반영. 권한 오류 메시지는 덮어쓰지 않습니다. */
-  function refreshLabels(){if(!dialog)return;SettingsMenu.refreshLabels();for(const [id,key]of [['control-title','controls_title'],['control-hint','controls_hint'],['choose-manual','controls_manual'],['choose-gyro','controls_gyro'],['gyro-continue','controls_continue'],['control-choose','controls_choose'],['control-calibrate','controls_calibrate']]){const node=document.getElementById(id);if(node)node.textContent=UI_TEXT[key];}}
+  function refreshLabels(){if(!dialog)return;SettingsMenu.refreshLabels();for(const [id,key]of [['control-title','controls_title'],['control-hint','controls_hint'],['choose-manual','controls_manual'],['choose-gyro','controls_gyro'],['gyro-continue','controls_continue'],['control-choose','controls_choose'],['control-calibrate','controls_calibrate']]){const node=document.getElementById(id);if(node)node.textContent=I18N.t(UI_TEXT[key]);}}
 
   return {refreshLabels,initialize,choose,enable,useManual,orientation,calibrate,project,sample,isActive:()=>mode==='gyro',isChoosing:()=>Boolean(dialog&&!dialog.hidden)||SettingsMenu.isOpen()};
 })();

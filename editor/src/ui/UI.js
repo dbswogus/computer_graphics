@@ -287,11 +287,29 @@ function fillRound(x, y, w, h, col, r = 20, border) {
  * 다음에 읽을 함수: 이 함수 본문으로 완료. 호출부에서 다음 처리를 진행합니다.
  * 주의: 위 목록은 본문에서 참조하는 함수 순서이며 조건문에 따라 일부는 호출되지 않습니다.
  */
-function text(str, x, y, size = 24, col = C.ink, weight = 500, align = 'left', key = '') {
+function text(str, x, y, size = 24, col = C.ink, weight = 500, align = 'left', key = '', fit = 0, wrap = false) {
   const edit=PageUI.resolve('text',{text:String(str),x,y,size,color:col,weight,align,key});if(edit.hidden)return;
-  str=edit.text;x=edit.x;y=edit.y;size=edit.size;col=edit.color;weight=edit.weight;align=edit.align;
+  str=I18N.t(edit.text);x=edit.x;y=edit.y;size=edit.size;col=edit.color;weight=edit.weight;align=edit.align;   // 고른 언어로 번역(ui/I18n.js)
   ctx.fillStyle = pixelColor(col, y);
   ctx.font = isPixel() ? pixelFont(size * StudioUI.settings.fontScale) : `${weight} ${size * StudioUI.settings.fontScale}px ${GAME_CONFIG.ui.fontFamily}`;
+  if(str !== edit.text) {   // 번역문이 한국어 원문보다 많이 길면(영어 등) 자리에 들어가도록 글자를 줄임
+    const widest = s => Math.max(...String(s).split('\n').map(line => ctx.measureText(line).width));
+    if(wrap && fit > 0 && I18N.lang === 'en' && widest(str) > fit) {   // 영어: 상자 폭(fit)을 넘으면 두 줄 이상으로 나누고 세로 가운데 맞춤
+      const parts = str.split(' · ');   // ' · ' 로 이어진 문장은 그 자리에서 줄을 바꿈
+      if(parts.length > 1 && parts.every(part => ctx.measureText(part).width <= fit)) {
+        const lines = [];
+        for(const part of parts) { const last = lines.length - 1; if(last >= 0 && ctx.measureText(lines [last] + ' · ' + part).width <= fit) lines [last] += ' · ' + part; else lines.push(part); }
+        str = lines.join('\n');
+      } else str = wrapText(str, fit);
+      y -= (str.split('\n').length - 1) * size * StudioUI.settings.fontScale * 1.3 / 2;
+    }
+    const edge = align === 'center' ? 2 * Math.min(x - 40, 1560 - x) : align === 'right' ? x - 40 : 1560 - x;   // 화면 밖으로 나가지 않게
+    const limit = Math.min(fit > 0 ? fit : Infinity, edge, fit < 0 ? widest(edit.text) : Math.max(widest(edit.text) * 1.3, size * StudioUI.settings.fontScale * 10)), now = widest(str);   // fit<0: 한국어 원문 폭을 넘지 않게
+    if(now > limit) {
+      size = Math.max(size * .55, size * limit / now);
+      ctx.font = isPixel() ? pixelFont(size * StudioUI.settings.fontScale) : `${weight} ${size * StudioUI.settings.fontScale}px ${GAME_CONFIG.ui.fontFamily}`;
+    }
+  }
 PageUI.measureText(edit.id,Math.max(...String(str).split('\n').map(line=>ctx.measureText(line).width)),String(str).split('\n').length*size*StudioUI.settings.fontScale*1.3);
 ctx.textAlign = align;
 ctx.textBaseline = 'middle';
@@ -361,7 +379,14 @@ function btn(id, x, y, w, h, str, primary = false) {
     round(x, y, w, h, UI_LAYOUT.btn.round_01.radius);
     ctx.stroke();
   }
-  text(str, x + w / 2, y + h / 2, edit.size || UI_LAYOUT.btn.text_01.fontSize, edit.color, 700, 'center');
+  let labelSize = edit.size || UI_LAYOUT.btn.text_01.fontSize;
+  if(I18N.lang !== 'ko') {   // 번역 문구가 버튼보다 길면 글자를 줄여 버튼 안에 맞춤
+    const label = I18N.t(str), scale = StudioUI.settings.fontScale;
+    ctx.font = isPixel() ? pixelFont(labelSize * scale) : `700 ${labelSize * scale}px ${GAME_CONFIG.ui.fontFamily}`;
+    const room = w - 28, width = ctx.measureText(label).width;
+    if(width > room) labelSize = Math.max(11, Math.floor(labelSize * room / width));
+  }
+  text(str, x + w / 2, y + h / 2, labelSize, edit.color, 700, 'center');
   PageUI.lock(-1);
   buttons.push({
     id, x, y, w, h
@@ -491,6 +516,7 @@ function drawTitle() {
   const L = UI_LAYOUT.drawTitle, INK = '#efdcb4', SOFT = '#bfa47e';   // 레트로 표지: 어두운 바탕 위 크림·모래색 글자
   TitleBackground.draw();
   TitleRoll.drawSprite(ctx);   // 흙길 위 픽셀 캐릭터 옹기 (ui/TitleBackground.js)
+  drawTitleSubtitle();         // 다른 언어일 때 로고 아래 번역 제목
   // 픽셀 로고와 못 박힌 나무판은 배경 그림에 들어 있습니다. 나무판이 곧 출발 버튼이고, 그 아래에 이야기를 둡니다.
   // ('내 자리로 돌아가는 길' 부제 자리를 출발 버튼으로 바꿨습니다. 부제 문구 drawTitle_02는 다른 곳에서 쓰지 않습니다.)
   text(UI_TEXT.drawTitle_03, L.text_03.x, L.text_03.y, L.text_03.fontSize, SOFT, 500, 'center');
@@ -509,13 +535,13 @@ function drawTitle() {
   UI_LAYOUT.btn.fillRound_01.radius = btnRadius;
   // (안내 문구 drawTitle_05 '길을 기울이고…'는 표지에서 뺐습니다.)
   drawTitleChoices(INK, SOFT);
-  TitleRoll.drawBubble(ctx, UI_TEXT.drawTitle_09);   // 옹기 머리 위 말풍선
+  TitleRoll.drawBubble(ctx, I18N.t(UI_TEXT.drawTitle_09));   // 옹기 머리 위 말풍선
 }
 /** @param INK {string} @param SOFT {string} 표지 글자색. @returns {void} 표지 왼쪽 아래 빈 자리에 난이도(쉬움·보통·어려움)·'내 맵 만들기' 한 줄과, 그 아래 조작 방식(조이스틱·기울이기) 한 줄을 그립니다.
  * 고른 난이도는 강조(primary)로 표시합니다. 위치는 출발 버튼(UI_LAYOUT.drawTitle.btn_01) 가운데에 맞추고, UI 편집기에서 버튼별로 옮길 수 있습니다.
  * '내 맵 만들기'는 배포 게임에만 있으므로(MapMaker.js) 편집기에서는 그리지 않습니다. */
 function drawTitleChoices(INK, SOFT) {
-  const L = UI_LAYOUT.drawTitle, center = L.btn_01.x + L.btn_01.width / 2, y = 742, h = 58, gap = 12, w = 108, maker = typeof MapMaker !== 'undefined' && MapMaker.isReady();
+  const L = UI_LAYOUT.drawTitle, center = L.btn_01.x + L.btn_01.width / 2, y = 700, h = 58, gap = 12, w = 108, maker = typeof MapMaker !== 'undefined' && MapMaker.isReady();
   const makerWidth = 172, total = 3 * w + 2 * gap + (maker ? gap + makerWidth : 0), left = center - total / 2;
   text('난이도', left + (3 * w + 2 * gap) / 2, y - 24, 20, SOFT, 600, 'center');
   ['easy', 'normal', 'hard'].forEach((level, i) => btn('difficulty:' + level, left + i * (w + gap), y, w, h, Difficulty.levels [level], level === Difficulty.level));
@@ -525,6 +551,20 @@ function drawTitleChoices(INK, SOFT) {
   text('조작', center, cy - 24, 20, SOFT, 600, 'center');
   btn('control:manual', center - cw - gap / 2, cy, cw, h, '조이스틱', ! gyro);
   btn('control:gyro', center + gap / 2, cy, cw, h, '기울이기', gyro);
+  // 언어: 한국어 · English · 中文 · 日本語 (고른 언어 강조). 이름은 번역하지 않습니다.
+  const ly = cy + h + 18, lw = 84, lgap = 8, codes = Object.keys(I18N.languages), lleft = center - (codes.length * lw + (codes.length - 1) * lgap) / 2;
+  codes.forEach((code, i) => btn('lang:' + code, lleft + i * (lw + lgap), ly, lw, 44, I18N.languages [code], code === I18N.lang));
+}
+/** 매개변수 없음. @returns {void} 한국어가 아닐 때 한글 픽셀 로고 아래에 그 언어 제목을 한 줄 씁니다(편집 요소 아님). */
+function drawTitleSubtitle() {
+  if(I18N.lang === 'ko') return;
+  const L = UI_LAYOUT.drawTitle, cx = L.btn_01.x + L.btn_01.width / 2;
+  ctx.save();
+  ctx.font = `700 26px OnggiPixel, ${GAME_CONFIG.ui.fontFamily}`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#140c07'; ctx.fillText(I18N.t('데굴데굴 옹기탐험'), cx + 3, 427);
+  ctx.fillStyle = '#f0a43c'; ctx.fillText(I18N.t('데굴데굴 옹기탐험'), cx, 424);
+  ctx.restore();
 }
 /** @param box {{x:number,y:number,width:number,height:number,radius:number}} 도장 위치.
  * @returns {void} 그림 제목 옆에 찍는 낙관(빨간 네모 도장, '옹기/종기'). 장식이므로 편집 요소로 등록하지 않습니다. */
@@ -594,11 +634,11 @@ function drawSelect() {
   text(item.name, UI_LAYOUT.drawSelect.text_06.x, UI_LAYOUT.drawSelect.text_06.y, UI_LAYOUT.drawSelect.text_06.fontSize, C.green, 800, 'center');
   text(item.shape, UI_LAYOUT.drawSelect.text_07.x, UI_LAYOUT.drawSelect.text_07.y, UI_LAYOUT.drawSelect.text_07.fontSize, C.muted, 600, 'center');
   line(UI_LAYOUT.drawSelect.line_01.x1, UI_LAYOUT.drawSelect.line_01.y1, UI_LAYOUT.drawSelect.line_01.x2, UI_LAYOUT.drawSelect.line_01.y2);
-  item.lines.forEach((str, i) => text(str, UI_LAYOUT.drawSelect.text_08.x, 618 + i * 34, UI_LAYOUT.drawSelect.text_08.fontSize, C.ink));
+  item.lines.forEach((str, i) => text(str, UI_LAYOUT.drawSelect.text_08.x, 618 + i * 34, UI_LAYOUT.drawSelect.text_08.fontSize, C.ink, 500, 'left', '', - 1));
   text(item.question, UI_LAYOUT.drawSelect.text_09.x, UI_LAYOUT.drawSelect.text_09.y, UI_LAYOUT.drawSelect.text_09.fontSize, C.green, 600);
   text(UI_TEXT.drawSelect_05, UI_LAYOUT.drawSelect.text_10.x, UI_LAYOUT.drawSelect.text_10.y, UI_LAYOUT.drawSelect.text_10.fontSize, C.green, 700);
   fillRound(UI_LAYOUT.drawSelect.fillRound_04.x, UI_LAYOUT.drawSelect.fillRound_04.y, UI_LAYOUT.drawSelect.fillRound_04.width, UI_LAYOUT.drawSelect.fillRound_04.height, '#e9eddf', UI_LAYOUT.drawSelect.fillRound_04.radius);
-  text(item.museum.verified ? [UI_TEXT.drawSelect_06, item.museum.period, item.museum.use].join(' · ') : UI_TEXT.drawSelect_06, UI_LAYOUT.drawSelect.text_11.x, UI_LAYOUT.drawSelect.text_11.y, UI_LAYOUT.drawSelect.text_11.fontSize, C.muted, 500, 'center');
+  text(item.museum.verified ? [UI_TEXT.drawSelect_06, item.museum.period, item.museum.use].join(' · ') : UI_TEXT.drawSelect_06, UI_LAYOUT.drawSelect.text_11.x, UI_LAYOUT.drawSelect.text_11.y, UI_LAYOUT.drawSelect.text_11.fontSize, C.muted, 500, 'center', '', UI_LAYOUT.drawSelect.fillRound_04.width - 36, true);   // 영어는 상자 안에서 두 줄
   btn('title', UI_LAYOUT.drawSelect.btn_01.x, UI_LAYOUT.drawSelect.btn_01.y, UI_LAYOUT.drawSelect.btn_01.width, UI_LAYOUT.drawSelect.btn_01.height, UI_TEXT.drawSelect_07);
   btn('guide', UI_LAYOUT.drawSelect.btn_02.x, UI_LAYOUT.drawSelect.btn_02.y, UI_LAYOUT.drawSelect.btn_02.width, UI_LAYOUT.drawSelect.btn_02.height, withParticle(item.name, UI_TEXT.drawSelect_08), true);
   text(UI_TEXT.drawSelect_09, UI_LAYOUT.drawSelect.text_12.x, UI_LAYOUT.drawSelect.text_12.y, UI_LAYOUT.drawSelect.text_12.fontSize, C.muted, 400, 'center');
@@ -814,7 +854,7 @@ function drawPlay() {
     fillRound(190, 112, 1220, 100, C.paper, 18);   // 알림 바(위쪽) 아래로 내림
     ctx.save();
     ctx.font = '700 30px sans-serif';
-    const size = Math.min(30, 30 * 1160 / Math.max(1, ctx.measureText(quiz.question).width));
+    const size = Math.min(30, 30 * 1160 / Math.max(1, ctx.measureText(I18N.t(quiz.question)).width));
     ctx.restore();
     text(quiz.question, 800, 148, size, C.ink, 700, 'center');
     text('O 또는 X 방 중앙의 표시를 밟으세요', 800, 185, 22, C.green, 600, 'center');
@@ -835,7 +875,7 @@ function drawPlay() {
     if(isPixel()) {   // 픽셀 말풍선: 화면 왼쪽 빈 곳, 벽 너머 옹기가 말하는 것처럼 꼬리가 왼쪽 끝을 가리킴
       const size = UI_LAYOUT.drawPlay.text_03.fontSize, scale = StudioUI.settings.fontScale, lh = size * scale * 1.3;
       ctx.font = pixelFont(size * scale);
-      const msg = wrapText(toast, TOAST_BUBBLE.maxWidth - 56), lines = msg.split('\n');
+      const msg = wrapText(I18N.t(toast), TOAST_BUBBLE.maxWidth - 56), lines = msg.split('\n');
       const w = Math.min(TOAST_BUBBLE.maxWidth, Math.max(...lines.map(l => ctx.measureText(l).width)) + 56), h = lines.length * lh + 34;
       const bx = TOAST_BUBBLE.x, by = TOAST_BUBBLE.centerY - h / 2;
       fillRound(bx, by, w, h, 'bubble-left', 0);
@@ -909,7 +949,7 @@ function drawFinish() {
   ctx.ellipse(410, 678, 169, 23, 0, 0, TAU);
   ctx.fill();
   fillRound(UI_LAYOUT.drawFinish.fillRound_02.x, UI_LAYOUT.drawFinish.fillRound_02.y, UI_LAYOUT.drawFinish.fillRound_02.width, UI_LAYOUT.drawFinish.fillRound_02.height, C.paper, UI_LAYOUT.drawFinish.fillRound_02.radius);
-  text(item.name + UI_TEXT.drawFinish_03, UI_LAYOUT.drawFinish.text_03.x, UI_LAYOUT.drawFinish.text_03.y, UI_LAYOUT.drawFinish.text_03.fontSize, C.green, 700, 'center');
+  text(item.name + UI_TEXT.drawFinish_03, UI_LAYOUT.drawFinish.text_03.x, UI_LAYOUT.drawFinish.text_03.y, UI_LAYOUT.drawFinish.text_03.fontSize, C.green, 700, 'center', '', - 1);
   fillRound(UI_LAYOUT.drawFinish.fillRound_03.x, UI_LAYOUT.drawFinish.fillRound_03.y, UI_LAYOUT.drawFinish.fillRound_03.width, UI_LAYOUT.drawFinish.fillRound_03.height, C.paper, UI_LAYOUT.drawFinish.fillRound_03.radius);
   label(UI_TEXT.drawFinish_04, UI_LAYOUT.drawFinish.label_02.x, UI_LAYOUT.drawFinish.label_02.y);
   photoPlaceholder(UI_LAYOUT.drawFinish.photoPlaceholder_01.x, UI_LAYOUT.drawFinish.photoPlaceholder_01.y, UI_LAYOUT.drawFinish.photoPlaceholder_01.width, UI_LAYOUT.drawFinish.photoPlaceholder_01.height, selected);
@@ -921,7 +961,7 @@ function drawFinish() {
   text(museum.verified ? museum.period + ' · ' + museum.size : UI_TEXT.drawFinish_10, UI_LAYOUT.drawFinish.text_09.x, UI_LAYOUT.drawFinish.text_09.y, UI_LAYOUT.drawFinish.text_09.fontSize, C.ink);
   line(UI_LAYOUT.drawFinish.line_01.x1, UI_LAYOUT.drawFinish.line_01.y1, UI_LAYOUT.drawFinish.line_01.x2, UI_LAYOUT.drawFinish.line_01.y2);
   text(UI_TEXT.drawFinish_11, UI_LAYOUT.drawFinish.text_10.x, UI_LAYOUT.drawFinish.text_10.y, UI_LAYOUT.drawFinish.text_10.fontSize, C.green, 700);
-  (museum.verified ? museum.story : item.lines).forEach((str, i) => text(str, UI_LAYOUT.drawFinish.text_11.x, 669 + i * 33, UI_LAYOUT.drawFinish.text_11.fontSize, C.ink));
+  (museum.verified ? museum.story : item.lines).forEach((str, i) => text(str, UI_LAYOUT.drawFinish.text_11.x, 669 + i * 33, UI_LAYOUT.drawFinish.text_11.fontSize, C.ink, 500, 'left', '', - 1));
   text(UI_TEXT.drawFinish_12, UI_LAYOUT.drawFinish.text_12.x, UI_LAYOUT.drawFinish.text_12.y, UI_LAYOUT.drawFinish.text_12.fontSize, C.muted);
   btn('select', UI_LAYOUT.drawFinish.btn_01.x, UI_LAYOUT.drawFinish.btn_01.y, UI_LAYOUT.drawFinish.btn_01.width, UI_LAYOUT.drawFinish.btn_01.height, UI_TEXT.drawFinish_13, true);
   btn('replay', UI_LAYOUT.drawFinish.btn_02.x, UI_LAYOUT.drawFinish.btn_02.y, UI_LAYOUT.drawFinish.btn_02.width, UI_LAYOUT.drawFinish.btn_02.height, UI_TEXT.drawFinish_14);
@@ -984,7 +1024,7 @@ function drawFinishRecord() {
   const last = result.stageTimes.slice(- 4).map(s => s.name + ' ' + PlayRecord.format(s.time)).join('   ');
   ctx.save();
   ctx.font = '500 ' + box.fontSize + 'px sans-serif';
-  const size = Math.min(box.fontSize, box.fontSize * (box.width - 56) / Math.max(1, ctx.measureText(last).width));
+  const size = Math.min(box.fontSize, box.fontSize * (box.width - 56) / Math.max(1, ctx.measureText(I18N.t(last)).width));
   ctx.restore();
   text(last, box.x + 28, box.y + 120, size, C.muted, 500);
   PageUI.lock(- 1);
@@ -1023,7 +1063,7 @@ function drawHomeLabel() {
   z = goal [1] + .7,
   [sx, sy] = projectToUI(m, x, y, z);
   // 이름표 상자는 글자 길이에 맞추고, 화면 밖으로 나가지 않게 안쪽으로 밀어 넣습니다. 세로 줄은 그대로 도착 지점을 가리킵니다.
-  const label = COLLECTION [selected].name + UI_TEXT.drawHomeLabel_01, size = UI_LAYOUT.drawHomeLabel.text_01.fontSize, box = UI_LAYOUT.drawHomeLabel.fillRound_01;
+  const label = I18N.t(COLLECTION [selected].name + UI_TEXT.drawHomeLabel_01), size = UI_LAYOUT.drawHomeLabel.text_01.fontSize, box = UI_LAYOUT.drawHomeLabel.fillRound_01;
   ctx.save();
   ctx.font = isPixel() ? pixelFont(size * StudioUI.settings.fontScale) : `700 ${size * StudioUI.settings.fontScale}px ${GAME_CONFIG.ui.fontFamily}`;
   const width = Math.max(box.width, ctx.measureText(label).width + 36);

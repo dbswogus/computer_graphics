@@ -49,10 +49,11 @@ const PlayerGame = (() => {
       resize();ready=true;loading.hidden=true;
       GyroInput.initialize();
       MapMaker.initialize();
-      const home=document.createElement('button');home.id='control-home';home.textContent=UI_TEXT.controls_home;
+      const home=document.createElement('button');home.id='control-home';home.textContent=I18N.t(UI_TEXT.controls_home);
       home.onclick=()=>{SettingsMenu.close();screen='title';AssetBank.stopSound();dirty=true;};
       const sound=document.createElement('button');sound.id='control-sound';
-      const label=()=>{sound.textContent=soundOn?UI_TEXT.controls_mute:UI_TEXT.controls_sound;};
+      const label=()=>{sound.textContent=I18N.t(soundOn?UI_TEXT.controls_mute:UI_TEXT.controls_sound);};
+      I18N.onChange(()=>{home.textContent=I18N.t(UI_TEXT.controls_home);label();});   // 언어를 바꾸면 설정 창 버튼 글자도 갱신
       sound.onclick=()=>{
         soundOn=!soundOn;label();
         if(!soundOn){AssetBank.setMuted(true);return;}

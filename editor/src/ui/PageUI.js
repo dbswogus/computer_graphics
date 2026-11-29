@@ -90,5 +90,7 @@ const PageUI = (() => {
   function action(id){if(id!=='page-next')return false;if(returnTo){screen=returnTo;returnTo=null;introIndex=-1;dirty=true;return true;}const extras=design().extraPages||[];introIndex=extras.findIndex((p,i)=>i>introIndex&&p.enabled!==false);if(introIndex<0)beginDialogue();dirty=true;return true;}
   /** @param id {string} 미리보기 페이지. @returns {void} 화면 상태를 바꾸지 않고 사용할 페이지 지정. */
   function setPreview(id){previewId=id||'';}
-  return {command,showPage,drawPhoto,begin,worldBackground,resolve,measureText,lock,finish,hit,page,syncNarrative,speaker,enterStage,action,setPreview,get elements(){return items.map(e=>({...e}));}};
+  /** 매개변수 없음. @returns {boolean} UI 편집기 미리보기 중이면 true(이때는 번역하지 않고 한국어 원문으로 보여 줌). */
+  function previewing(){return Boolean(previewId);}
+  return {command,showPage,drawPhoto,begin,worldBackground,resolve,measureText,lock,finish,hit,page,syncNarrative,speaker,enterStage,action,setPreview,previewing,get elements(){return items.map(e=>({...e}));}};
 })();

@@ -242,12 +242,12 @@ const TEAM_UI_SOURCE = {
         },
         "text_03": {
           "x": 336,
-          "y": 604,
+          "y": 568,
           "fontSize": 20
         },
         "text_04": {
           "x": 336,
-          "y": 634,
+          "y": 598,
           "fontSize": 20
         },
         "text_05": {
@@ -257,7 +257,7 @@ const TEAM_UI_SOURCE = {
         },
         "btn_01": {
           "x": 136,
-          "y": 496,
+          "y": 460,
           "width": 400,
           "height": 64
         },
@@ -857,9 +857,21 @@ const TEAM_UI_SOURCE = {
           "elements": {
             "button:select": {
               "x": 136,
-              "y": 496,
+              "y": 460,
               "color": "#efdcb4",
               "background": "#94602f"
+            },
+            "button:lang:ko": {
+              "size": 22
+            },
+            "button:lang:en": {
+              "size": 21
+            },
+            "button:lang:zh": {
+              "size": 22
+            },
+            "button:lang:ja": {
+              "size": 21
             }
           },
           "extras": [],

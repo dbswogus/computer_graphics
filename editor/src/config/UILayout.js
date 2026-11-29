@@ -97,13 +97,13 @@ const UI_LAYOUT = {
     ,
     "text_03" : {
       "x" : 336,
-      "y" : 604,
+      "y" : 568,
       "fontSize" : 20
     }
     ,
     "text_04" : {
       "x" : 336,
-      "y" : 634,
+      "y" : 598,
       "fontSize" : 20
     }
     ,
@@ -115,7 +115,7 @@ const UI_LAYOUT = {
     ,
     "btn_01" : {
       "x" : 136,
-      "y" : 496,
+      "y" : 460,
       "width" : 400,
       "height" : 64
     }
