@@ -996,10 +996,10 @@ const TEAM_UI_SOURCE = {
           "elements": {
             "shape:3": {
               "x": 371,
-              "y": 640
+              "y": 650
             },
             "text:1": {
-              "y": 663
+              "y": 675
             },
             "shape:2": {
               "x": 103,
