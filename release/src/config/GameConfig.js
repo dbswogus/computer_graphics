@@ -74,8 +74,10 @@ const GAME_CONFIG = {
 // 기울이기 모드: 기기를 이만큼(도) 기울이면 판이 최대로 기울어집니다. 클수록 둔하게.
     gyroDeadZoneDegrees : 2,
 // 기울이기 모드: 이보다 작은 손떨림(도)은 무시합니다.
-    gyroFollowRate : 8
+    gyroFollowRate : 8,
 // 기울이기 모드: 판이 기기 각도를 따라가는 빠르기. 작을수록 부드럽고 느리게.
+    gyroInvertForward : true
+// 기울이기 모드 앞뒤 반전. true면 화면을 앞으로 숙일 때(위쪽 끝이 내려갈 때) 옹기가 아래로 갑니다. 설정 메뉴에서 기기마다 바꿀 수 있습니다.
   }
   ,
   ui : {

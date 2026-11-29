@@ -2,6 +2,8 @@
 const GyroInput = (() => {
   let mode='manual', latest=null, neutral=null, filter={x:0,z:0}, stamp=0;
   let dialog, message, timer, requestId=0;
+  // 기울이기 앞뒤 반전. 기본은 GAME_CONFIG.input.gyroInvertForward, 설정 메뉴에서 바꾸면 이 기기에 기억합니다.
+  let invertForward=(()=>{try{const v=localStorage.getItem('onggi-gyro-invert');if(v!==null)return v==='1';}catch(e){}return Boolean(GAME_CONFIG.input.gyroInvertForward);})();
 
   /** @param event {DeviceOrientationEvent} beta/gamma(도). @returns {void} 유효한 센서 값만 저장. 화면 회전은 sample에서 변환. */
   function orientation(event) {
@@ -16,12 +18,35 @@ const GyroInput = (() => {
     neutral={...latest};filter={x:0,z:0};clearInput();return true;
   }
 
-  /** @param beta {number} 앞뒤 각도 차(도). @param gamma {number} 좌우 차(도).
-   * @param angle {number} 화면 회전(도). @returns {{x:number,z:number}} 현재 화면 방향에 맞춘 기울기 명령. */
-  function project(beta,gamma,angle) {
-    const a=angle*Math.PI/180;
-    const full=GAME_CONFIG.input.gyroFullTiltDegrees;
-    return {x:-(gamma*Math.cos(a)+beta*Math.sin(a))/full,z:(beta*Math.cos(a)-gamma*Math.sin(a))/full};
+  /** @param beta {number} @param gamma {number} 센서 각도(도). @param angle {number} 화면 회전(도).
+   * @returns {number[3]} 화면 기준 "아래(중력)" 방향 [화면 오른쪽, 화면 위, 화면 밖(나를 향함)].
+   * beta·gamma를 그대로 빼면 폰을 비스듬히(가로로 45° 등) 들었을 때 좌우와 앞뒤가 섞여 방향이 엉킵니다.
+   * 그래서 기기 기준 중력 벡터(W3C 회전 순서 Z-X'-Y'')를 구한 뒤 화면 회전에 맞춰 돌립니다. */
+  function gravity(beta,gamma,angle) {
+    const b=beta*Math.PI/180,g=gamma*Math.PI/180,a=angle*Math.PI/180;
+    const d=[Math.sin(g)*Math.cos(b),-Math.sin(b),-Math.cos(g)*Math.cos(b)];
+    return [d[0]*Math.cos(a)-d[1]*Math.sin(a),d[0]*Math.sin(a)+d[1]*Math.cos(a),d[2]];
+  }
+
+  /** @param beta {number} @param gamma {number} 지금 각도(도). @param angle {number} 화면 회전(도).
+   * @param base {{beta:number,gamma:number}} 중립 자세(생략하면 평평하게 놓은 자세).
+   * @returns {{x:number,z:number}} 중립에서 얼마나 기울였는지. gyroFullTiltDegrees만큼 기울이면 1.
+   * 중립 자세의 중력이 화면 정면(0,0,-1)이 되도록 돌린 뒤 비교하므로, 어떤 각도로 들고 있어도 화면 기준 좌우·앞뒤로 읽힙니다. */
+  function project(beta,gamma,angle,base={beta:0,gamma:0}) {
+    const v=gravity(beta,gamma,angle),n=gravity(base.beta,base.gamma,angle);
+    // n을 (0,0,-1)로 보내는 최소 회전(로드리게스): 축 k = n × (0,0,-1).
+    const k=[-n[1],n[0],0],sin=Math.hypot(k[0],k[1]),cos=-n[2];
+    let r=v;
+    if(sin>1e-6) {
+      const u=[k[0]/sin,k[1]/sin,0],dot=u[0]*v[0]+u[1]*v[1];
+      const c=[u[1]*v[2],-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];
+      r=[0,1,2].map(i=>v[i]*cos+c[i]*sin+u[i]*dot*(1-cos));
+    } else if(cos<0) r=[-v[0],v[1],-v[2]];
+    const full=GAME_CONFIG.input.gyroFullTiltDegrees,deg=value=>Math.asin(Math.max(-1,Math.min(1,value)))*180/Math.PI;
+    // 중력이 화면 오른쪽으로 기울면 옹기도 오른쪽(x 음수), 화면 아래쪽으로 기울면 아래(z 양수)로 굴러갑니다.
+    // 앞뒤 반전(기본 켬): 화면 위쪽을 숙이면 아래로, 아래쪽을 내리면 위로 갑니다. 설정 메뉴의 '앞뒤 방향 바꾸기'로 전환.
+    const forward=invertForward?1:-1;
+    return {x:0-deg(r[0])/full,z:0+forward*deg(r[1])/full};   // 0- / 0+ : -0 대신 0   // 0- : -0 대신 0
   }
 
   /** 매개변수 없음. @returns {{x:number,z:number,direct:true}|null} 센서 모드가 아니면 null. 중립/백그라운드/오래된 값은 0. 단위 원으로 제한.
@@ -30,8 +55,7 @@ const GyroInput = (() => {
     if(mode!=='gyro')return null;
     if(!latest||!neutral||document.hidden||performance.now()-stamp>1500)return {x:0,z:0,direct:true};
     const angle=window.screen?.orientation?.angle ?? window.orientation ?? 0;
-    const delta=value=>((value+540)%360)-180;
-    const raw=project(delta(latest.beta-neutral.beta),delta(latest.gamma-neutral.gamma),angle);
+    const raw=project(latest.beta,latest.gamma,angle,neutral);
     // 손떨림 범위는 0으로, 그 바깥은 0부터 다시 부드럽게 커지게 합니다(최대 1).
     const dead=GAME_CONFIG.input.gyroDeadZoneDegrees/GAME_CONFIG.input.gyroFullTiltDegrees, size=Math.hypot(raw.x,raw.z);
     const scale=size<=dead?0:Math.min(1,(size-dead)/(1-dead))/size;
@@ -57,7 +81,7 @@ const GyroInput = (() => {
       window.addEventListener('deviceorientation',orientation);
       message.textContent='기기를 편한 자세로 잡고 기다려 주세요. 센서가 들어오면 중립을 맞춥니다.';
       clearTimeout(timer);
-      timer=setTimeout(()=>{if(mode==='gyro'&&!latest){message.textContent='센서 값이 오지 않습니다. HTTPS 실행/기기 지원을 확인하거나 일반 조작을 선택하세요.';}},2500);
+      timer=setTimeout(()=>{if(mode==='gyro'&&!latest){message.textContent='센서 값이 오지 않습니다. 기기 지원을 확인하거나 일반 조작을 선택하세요.';}},2500);
       document.getElementById('gyro-continue').hidden=false;
     } catch(error) {mode='manual';window.removeEventListener('deviceorientation',orientation);clearTimeout(timer);latest=neutral=null;message.textContent=error.message;}
   }
@@ -68,15 +92,18 @@ const GyroInput = (() => {
   /** 매개변수 없음. @returns {void} 시작 선택·재보정 버튼 구성. 권한 요청은 자동 실행하지 않음. */
   function initialize() {
     dialog=document.createElement('section');dialog.className='studio-dialog';dialog.id='control-dialog';
-    dialog.innerHTML='<div class="studio-card"><h2 id="control-title">어떻게 조작할까요?</h2><p id="control-hint">키보드/화면 조이스틱 또는 기기를 기울이는 모드를 선택하세요.</p><button id="choose-manual">키보드 · 조이스틱</button> <button id="choose-gyro">휴대폰 · 태블릿 기울이기</button><p id="gyro-message" role="status">기울이기는 센서 지원과 권한이 필요합니다. 브라우저에 따라 HTTPS 실행이 필요합니다.</p><button id="gyro-continue" hidden>센서 모드로 계속</button></div>';
-    document.body.append(dialog);message=document.getElementById('gyro-message');message.textContent=UI_TEXT.controls_permission_hint;
+    dialog.innerHTML='<div class="studio-card"><h2 id="control-title">어떻게 조작할까요?</h2><p id="control-hint">키보드/화면 조이스틱 또는 기기를 기울이는 모드를 선택하세요.</p><button id="choose-manual">키보드 · 조이스틱</button> <button id="choose-gyro">휴대폰 · 태블릿 기울이기</button><p id="gyro-message" role="status"></p><button id="gyro-continue" hidden>센서 모드로 계속</button></div>';
+    document.body.append(dialog);message=document.getElementById('gyro-message');message.textContent='';   // 처음에는 비워 둠. 기울이기 실패 때만 이유 표시
     document.getElementById('choose-manual').onclick=()=>{requestId++;mode='manual';window.removeEventListener('deviceorientation',orientation);clearTimeout(timer);dialog.hidden=true;clearInput();};
     document.getElementById('choose-gyro').onclick=enable;
     document.getElementById('gyro-continue').onclick=()=>{if(!latest){message.textContent='센서가 아직 준비되지 않았습니다. 일반 조작을 선택할 수 있습니다.';return;}calibrate();dialog.hidden=true;};
     SettingsMenu.initialize();
     const select=document.createElement('button');select.id='control-choose';select.textContent=UI_TEXT.controls_choose;select.onclick=()=>{SettingsMenu.close();choose();};
     const reset=document.createElement('button');reset.id='control-calibrate';reset.textContent=UI_TEXT.controls_calibrate;reset.onclick=()=>{SettingsMenu.close();if(!calibrate()){choose();message.textContent='먼저 기울이기 모드를 선택하고 센서 값을 기다려 주세요.';}};
-    SettingsMenu.add(select);SettingsMenu.add(reset);refreshLabels();
+    const flip=document.createElement('button');flip.id='control-flip';
+    const flipLabel=()=>{flip.textContent='기울이기 앞뒤 방향 바꾸기 ('+(invertForward?'반대':'기본')+')';};flipLabel();
+    flip.onclick=()=>{invertForward=!invertForward;try{localStorage.setItem('onggi-gyro-invert',invertForward?'1':'0');}catch(e){}flipLabel();filter={x:0,z:0};};
+    SettingsMenu.add(select);SettingsMenu.add(reset);SettingsMenu.add(flip);refreshLabels();
     window.addEventListener('orientationchange',()=>{neutral=null;filter={x:0,z:0};});
     window.addEventListener('blur',()=>{filter={x:0,z:0};stamp=0;});
   }
