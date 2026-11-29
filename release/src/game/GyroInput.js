@@ -2,8 +2,6 @@
 const GyroInput = (() => {
   let mode='manual', latest=null, neutral=null, filter={x:0,z:0}, stamp=0;
   let dialog, message, timer, requestId=0;
-  // 기울이기 앞뒤 반전. 기본은 GAME_CONFIG.input.gyroInvertForward, 설정 메뉴에서 바꾸면 이 기기에 기억합니다.
-  let invertForward=(()=>{try{const v=localStorage.getItem('onggi-gyro-invert');if(v!==null)return v==='1';}catch(e){}return Boolean(GAME_CONFIG.input.gyroInvertForward);})();
 
   /** @param event {DeviceOrientationEvent} beta/gamma(도). @returns {void} 유효한 센서 값만 저장. 화면 회전은 sample에서 변환. */
   function orientation(event) {
@@ -44,9 +42,8 @@ const GyroInput = (() => {
     } else if(cos<0) r=[-v[0],v[1],-v[2]];
     const full=GAME_CONFIG.input.gyroFullTiltDegrees,deg=value=>Math.asin(Math.max(-1,Math.min(1,value)))*180/Math.PI;
     // 중력이 화면 오른쪽으로 기울면 옹기도 오른쪽(x 음수), 화면 아래쪽으로 기울면 아래(z 양수)로 굴러갑니다.
-    // 앞뒤 반전(기본 켬): 화면 위쪽을 숙이면 아래로, 아래쪽을 내리면 위로 갑니다. 설정 메뉴의 '앞뒤 방향 바꾸기'로 전환.
-    const forward=invertForward?1:-1;
-    return {x:0-deg(r[0])/full,z:0+forward*deg(r[1])/full};   // 0- / 0+ : -0 대신 0   // 0- : -0 대신 0
+    // 앞뒤는 반대로 고정: 화면 위쪽을 숙이면 아래로, 아래쪽을 내리면 위로 갑니다(팀 결정).
+    return {x:0-deg(r[0])/full,z:0+deg(r[1])/full};   // 0- / 0+ : -0 대신 0
   }
 
   /** 매개변수 없음. @returns {{x:number,z:number,direct:true}|null} 센서 모드가 아니면 null. 중립/백그라운드/오래된 값은 0. 단위 원으로 제한.
@@ -100,10 +97,7 @@ const GyroInput = (() => {
     SettingsMenu.initialize();
     const select=document.createElement('button');select.id='control-choose';select.textContent=UI_TEXT.controls_choose;select.onclick=()=>{SettingsMenu.close();choose();};
     const reset=document.createElement('button');reset.id='control-calibrate';reset.textContent=UI_TEXT.controls_calibrate;reset.onclick=()=>{SettingsMenu.close();if(!calibrate()){choose();message.textContent='먼저 기울이기 모드를 선택하고 센서 값을 기다려 주세요.';}};
-    const flip=document.createElement('button');flip.id='control-flip';
-    const flipLabel=()=>{flip.textContent='기울이기 앞뒤 방향 바꾸기 ('+(invertForward?'반대':'기본')+')';};flipLabel();
-    flip.onclick=()=>{invertForward=!invertForward;try{localStorage.setItem('onggi-gyro-invert',invertForward?'1':'0');}catch(e){}flipLabel();filter={x:0,z:0};};
-    SettingsMenu.add(select);SettingsMenu.add(reset);SettingsMenu.add(flip);refreshLabels();
+    SettingsMenu.add(select);SettingsMenu.add(reset);refreshLabels();
     window.addEventListener('orientationchange',()=>{neutral=null;filter={x:0,z:0};});
     window.addEventListener('blur',()=>{filter={x:0,z:0};stamp=0;});
   }
@@ -111,5 +105,5 @@ const GyroInput = (() => {
   /** 매개변수 없음. @returns {void} UI 편집에서 변경한 조작 메뉴 문구를 반영. 권한 오류 메시지는 덮어쓰지 않습니다. */
   function refreshLabels(){if(!dialog)return;SettingsMenu.refreshLabels();for(const [id,key]of [['control-title','controls_title'],['control-hint','controls_hint'],['choose-manual','controls_manual'],['choose-gyro','controls_gyro'],['gyro-continue','controls_continue'],['control-choose','controls_choose'],['control-calibrate','controls_calibrate']]){const node=document.getElementById(id);if(node)node.textContent=UI_TEXT[key];}}
 
-  return {refreshLabels,initialize,choose,enable,orientation,calibrate,project,sample,isChoosing:()=>Boolean(dialog&&!dialog.hidden)||SettingsMenu.isOpen()};
+  return {refreshLabels,initialize,choose,enable,orientation,calibrate,project,sample,isActive:()=>mode==='gyro',isChoosing:()=>Boolean(dialog&&!dialog.hidden)||SettingsMenu.isOpen()};
 })();

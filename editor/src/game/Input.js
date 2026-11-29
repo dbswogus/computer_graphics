@@ -148,7 +148,7 @@ function onPointerDown(e) {
   }
   );
   const p = pointerPosition(e);
-  if(screen === 'play' && ! falling && ! done && stick.id === null && Math.hypot(hudPoint('bottomRight', p.x, p.y) [0] - stick.cx, hudPoint('bottomRight', p.x, p.y) [1] - stick.cy) <= GAME_CONFIG.input.joystickHitRadius) {
+  if(screen === 'play' && ! falling && ! done && stick.id === null && ! GyroInput.isActive() && Math.hypot(hudPoint('bottomRight', p.x, p.y) [0] - stick.cx, hudPoint('bottomRight', p.x, p.y) [1] - stick.cy) <= GAME_CONFIG.input.joystickHitRadius) {
     stick.id = e.pointerId;
     canvas.setPointerCapture(e.pointerId);
     updateStick(e);

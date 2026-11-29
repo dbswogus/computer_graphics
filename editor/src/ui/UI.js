@@ -831,7 +831,8 @@ function drawPlay() {
   });
   // 오른쪽 아래 HUD: 조이스틱과 기울기 다이얼.
   hudGroup('bottomRight', () => {
-  drawJoystick();
+  // 기울이기 모드에서는 조이스틱을 쓰지 않으므로 그리지 않습니다(기울기 다이얼은 그대로).
+  if(!GyroInput.isActive()) drawJoystick();
   const tiltX = UI_LAYOUT.drawPlay.text_04.x, tiltY = UI_LAYOUT.drawPlay.text_04.y - 89;   // 기울기 다이얼 중심: "기울기" 글자 바로 위(글자를 옮기면 같이 움직임)
   if(isPixel()) {   // 기울기 표시: 작은 픽셀 다이얼 + 주황 점
     pixelDial(tiltX, tiltY, 61);
