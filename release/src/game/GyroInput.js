@@ -42,8 +42,8 @@ const GyroInput = (() => {
     } else if(cos<0) r=[-v[0],v[1],-v[2]];
     const full=GAME_CONFIG.input.gyroFullTiltDegrees,deg=value=>Math.asin(Math.max(-1,Math.min(1,value)))*180/Math.PI;
     // 중력이 화면 오른쪽으로 기울면 옹기도 오른쪽(x 음수), 화면 아래쪽으로 기울면 아래(z 양수)로 굴러갑니다.
-    // 앞뒤는 반대로 고정: 화면 위쪽을 숙이면 아래로, 아래쪽을 내리면 위로 갑니다(팀 결정).
-    return {x:0-deg(r[0])/full,z:0+deg(r[1])/full};   // 0- / 0+ : -0 대신 0
+    // 앞뒤 고정: 화면 위쪽을 숙이면 위로, 아래쪽을 내리면 아래로 갑니다(내려간 쪽으로 굴러감).
+    return {x:0-deg(r[0])/full,z:0-deg(r[1])/full};   // 0- / 0+ : -0 대신 0
   }
 
   /** 매개변수 없음. @returns {{x:number,z:number,direct:true}|null} 센서 모드가 아니면 null. 중립/백그라운드/오래된 값은 0. 단위 원으로 제한.
