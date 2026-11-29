@@ -13,7 +13,11 @@ const MapMaker = (() => {
     ['floor', '바닥', '#d4a86a'], ['wall', '벽', '#6e4a2c'], ['hole', '구멍', '#1f1712'], ['sweeper', '물레', '#c0482f'],
     ['start', '출발', '#2f7fd1'], ['goal', '도착', '#2e9b5a'], ['checkpoint', '세이브', '#e0b21c'], ['erase', '지우개', '#f3ece0']
   ];
-  const marks = { wall : '', hole : '', sweeper : '물', start : '출', goal : '도', checkpoint : '세' };
+  // 칸 표시: 글자 대신 기호를 씁니다(글을 아직 못 읽는 아이나 다른 언어로 할 때도 알아보게).
+  const marks = { wall : '', hole : '', sweeper : '↻', start : '▶', goal : '★', checkpoint : '✓' };
+  // 고른 언어로 바꾸기(ui/I18n.js). 번역표에 없으면 한국어 그대로.
+  const tr = text => typeof I18N !== 'undefined' ? I18N.t(text) : text;
+  let lastSay = ['', false];
   let maps = [], active = 0, tool = 'floor', panel = null, board = null, message = null, playing = null, painting = false;
 
   /** @param index {number} 몇 번째 맵인지. @returns {object} 칸 모델 {name, cells}. 처음 맵은 출발→도착 길 하나가 칠해져 있습니다. */
@@ -132,19 +136,28 @@ const MapMaker = (() => {
   }
 
   /** @param text {string} 안내. @param good {boolean} 좋은 소식이면 초록. @returns {void} */
-  function say(text, good = false) { message.textContent = text; message.style.color = good ? '#2e7d4f' : '#a1401f'; }
+  function say(text, good = false) { lastSay = [text, good]; message.textContent = tr(text); message.style.color = good ? '#2e7d4f' : '#a1401f'; }
+  /** 매개변수 없음. @returns {void} 만들기 화면의 고정 글자를 지금 언어로 다시 씁니다. */
+  function labels() {
+    const set = (selector, text) => { const node = panel.querySelector(selector); if(node) node.textContent = tr(text); };
+    set('h2', '내 맵 만들기'); set('#maker-map-label', '맵'); set('#maker-delete', '이 맵 지우기');
+    set('#maker-play', '굴려 보기 ▶'); set('#maker-close', '처음 화면으로');
+    board.setAttribute('aria-label', tr('맵 칸'));
+    for(const b of panel.querySelectorAll('[data-tool]')) { const label = b.querySelector('span'); if(label) label.textContent = tr(tools.find(t => t [0] === b.dataset.tool) [1]); }
+    if(backButton) backButton.textContent = tr('만들기로 돌아가기');
+  }
 
   /** 매개변수 없음. @returns {void} 맵 번호 단추·도구 단추의 선택 표시를 갱신하고 격자를 그립니다. */
   function refresh() {
     const tabs = panel.querySelector('#maker-maps');
     tabs.replaceChildren(...maps.map((m, i) => {
-      const b = document.createElement('button'); b.textContent = String(i + 1); b.title = m.name;
+      const b = document.createElement('button'); b.textContent = String(i + 1); b.title = tr(m.name);
       b.className = 'maker-tab' + (i === active ? ' on' : '');
       b.onclick = () => { active = i; say(''); refresh(); };
       return b;
     }));
     if(maps.length < maxMaps) {
-      const add = document.createElement('button'); add.textContent = '+ 새 맵'; add.className = 'maker-tab';
+      const add = document.createElement('button'); add.textContent = tr('+ 새 맵'); add.className = 'maker-tab';
       add.onclick = () => { maps.push(starter(maps.length)); active = maps.length - 1; save(); say('새 맵을 만들었어요.', true); refresh(); };
       tabs.append(add);
     }
@@ -224,16 +237,16 @@ const MapMaker = (() => {
     `;
     document.head.append(style);
     panel = document.createElement('section'); panel.id = 'maker'; panel.hidden = true;
-    panel.innerHTML = '<header><h2>내 맵 만들기</h2><span>맵</span><span id="maker-maps"></span><button id="maker-delete">이 맵 지우기</button></header>' +
-      '<div id="maker-tools"></div><div id="maker-board-wrap"><canvas id="maker-board" aria-label="맵 칸"></canvas></div>' +
-      '<footer><span id="maker-message" role="status"></span><button id="maker-play">굴려 보기 ▶</button><button id="maker-close">처음 화면으로</button></footer>';
+    panel.innerHTML = '<header><h2></h2><span id="maker-map-label"></span><span id="maker-maps"></span><button id="maker-delete"></button></header>' +
+      '<div id="maker-tools"></div><div id="maker-board-wrap"><canvas id="maker-board"></canvas></div>' +
+      '<footer><span id="maker-message" role="status"></span><button id="maker-play"></button><button id="maker-close"></button></footer>';
     document.body.append(panel);
     board = panel.querySelector('#maker-board'); message = panel.querySelector('#maker-message');
     const toolbar = panel.querySelector('#maker-tools');
     for(const [id, label, color] of tools) {
       const b = document.createElement('button'); b.dataset.tool = id;
       const swatch = document.createElement('i'); swatch.style.background = color;
-      b.append(swatch, label);
+      b.append(swatch, document.createElement('span'));
       b.onclick = () => { tool = id; refresh(); };
       toolbar.append(b);
     }
@@ -252,9 +265,12 @@ const MapMaker = (() => {
       save(); refresh();
     };
     window.addEventListener('resize', () => { if(! panel.hidden) draw(); });
-    backButton = document.createElement('button'); backButton.id = 'maker-back'; backButton.textContent = '만들기로 돌아가기'; backButton.hidden = true;
+    backButton = document.createElement('button'); backButton.id = 'maker-back'; backButton.hidden = true;
     backButton.onclick = () => stop(true);
     document.body.append(backButton);
+    labels();
+    // 언어를 바꾸면 만들기 화면 글자와 안내도 바로 바꿉니다.
+    if(typeof I18N !== 'undefined') I18N.onChange(() => { labels(); if(! panel.hidden) { refresh(); say(...lastSay); } });
     // 내 맵을 굴리다 다른 화면(처음 화면 등)으로 가면 원래 맵을 되돌립니다. 진입은 표지의 '내 맵 만들기' 버튼(UI.js).
     setInterval(() => {
       if(playing && ! ['play', 'arrival', 'monologue'].includes(screen)) stop(false);

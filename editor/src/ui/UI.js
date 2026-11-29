@@ -543,7 +543,8 @@ function drawTitle() {
 function drawTitleChoices(INK, SOFT) {
   const L = UI_LAYOUT.drawTitle, center = L.btn_01.x + L.btn_01.width / 2, y = 700, h = 58, gap = 12, w = 108, maker = typeof MapMaker !== 'undefined' && MapMaker.isReady();
   const makerWidth = 172, total = 3 * w + 2 * gap + (maker ? gap + makerWidth : 0), left = center - total / 2;
-  text('난이도', left + (3 * w + 2 * gap) / 2, y - 24, 20, SOFT, 600, 'center');
+  // 제목은 줄 전체(내 맵 만들기 포함) 가운데에 둬서 아래 '조작'과 세로로 맞춥니다.
+  text('난이도', center, y - 24, 20, SOFT, 600, 'center');
   ['easy', 'normal', 'hard'].forEach((level, i) => btn('difficulty:' + level, left + i * (w + gap), y, w, h, Difficulty.levels [level], level === Difficulty.level));
   if(maker) btn('maker', left + 3 * (w + gap), y, makerWidth, h, '내 맵 만들기');
   // 조작 방식: 조이스틱(키보드 포함) / 기울이기(휴대폰·태블릿 센서). 지금 쓰는 쪽을 강조합니다.
