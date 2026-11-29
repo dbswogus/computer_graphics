@@ -15,6 +15,8 @@ const PlayerGame = (() => {
 
   /** 매개변수 없음. @returns {boolean} 다음 프로젝트 맵이 있으면 이동 후 true, 마지막이면 false. */
   function advance() {
+    // 내 맵 만들기에서 굴리는 중이면 도착 후 만들기 화면으로 돌아갑니다(MapMaker.js).
+    if(MapMaker.isPlaying())return MapMaker.finished();
     if(stage>=STAGES.length-1)return false;
     startStage(stage+1);screen='play';PageUI.enterStage(false);dirty=true;return true;
   }
@@ -27,7 +29,18 @@ const PlayerGame = (() => {
     try {
       const project=ProjectData.validate(JSON.parse(document.getElementById('onggi-project').textContent));
       const uiSettings=StudioUI.validate(project.ui);
-      const stages=project.maps.map(m=>BlockMap.compile(m,OnggiPhysics.maxRadius(uiSettings.onggiPhysics)));
+      // 난이도(쉬움·어려움)에 맞는 맵 묶음으로 스테이지를 만듭니다. 바꾸면 GPU 지형을 지우고 다시 만듭니다.
+      const compileStages=()=>Difficulty.maps(project).map(m=>BlockMap.compile(m,OnggiPhysics.maxRadius(uiSettings.onggiPhysics)));
+      const stages=compileStages();
+      Difficulty.onChange(()=>{
+        if(MapMaker.isPlaying())MapMaker.stop(false);   // 내 맵을 굴리던 중이면 먼저 원래 맵으로 되돌림
+        for(const st of STAGES)for(const sf of st.surfaces||[])for(const m of [sf.floor,sf.walls,sf.pit,sf.editorWallMesh,...(sf.rims||[]),...(sf.pits||[])].filter(Boolean))deleteMesh(m);
+        STAGES.splice(0,STAGES.length,...compileStages());buildStageGeometry();
+        for(const st of STAGES)for(const sf of st.surfaces)sf.wallSegments.push(...st.editorWalls);
+        // 맵 도중에 바꾸면 처음 화면으로 돌아갑니다(다른 맵이므로).
+        if(['play','arrival','monologue','finish'].includes(screen)){screen='title';AssetBank.stopSound();}
+        stage=0;dirty=true;
+      });
       const prepared=await AssetBank.prepare(project.assets);
       AssetBank.applyPrepared(prepared);StudioUI.apply(uiSettings);
       STAGES.splice(0,STAGES.length,...stages);
@@ -35,6 +48,7 @@ const PlayerGame = (() => {
       for(const st of STAGES)for(const sf of st.surfaces)sf.wallSegments.push(...st.editorWalls);
       resize();ready=true;loading.hidden=true;
       GyroInput.initialize();
+      MapMaker.initialize();
       const home=document.createElement('button');home.id='control-home';home.textContent=UI_TEXT.controls_home;
       home.onclick=()=>{SettingsMenu.close();screen='title';AssetBank.stopSound();dirty=true;};
       const sound=document.createElement('button');sound.id='control-sound';

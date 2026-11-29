@@ -5,6 +5,8 @@ const MapEditor = (() => {
   const labels = { asset:'에셋 장식', select:'선택', floor:'바닥', wall:'벽', hole:'구멍', sweeper:'왕복 장애물', crumble:'무너지는 바닥', checkpoint:'세이브 지점', start:'출발점', goal:'목표점', goalO:'O 방 (3×3)', goalX:'X 방 (3×3)', ...Object.fromEntries(Object.entries(BlockMap.presets).map(([id,preset]) => [id,preset.label])), erase:'지우개' };
   const colors = { asset:'#8f78ab', floor:'#c5965e', wall:'#a47448', hole:'#684c3c', sweeper:'#d77b50', crumble:'#ccab73', checkpoint:'#215e65', start:'#459caa', goal:'#d7ae4d', goalO:'#32665e', goalX:'#974c40' };
   const cellSize = 48, storageKey = 'onggi-editor-project';
+  // mapLevel: 지금 편집하는 맵 묶음(hard=maps, normal=normalMaps, easy=easyMaps). mapSets: 편집하지 않는 묶음 보관(아직 안 만든 난이도는 null).
+  let mapLevel = 'hard', mapSets = { hard : null, normal : null, easy : null };
   let maps = [ProjectData.unitMap(BlockMap.example())], activeMap = 0, map = maps[0], tool = 'floor', selectedId = null, undoStack = [], redoStack = [];
   let testing = false, originalStages = null, dragging = false, strokeBefore = null, lastCell = '';
   let panel, board, brush, message, properties, launchButton, undoButton, redoButton;
@@ -236,7 +238,7 @@ const MapEditor = (() => {
 
   /** @param st {object} 해제할 스테이지. @returns {void} 기존 지형의 GPU 버퍼 해제 후 surfaces를 비웁니다. 모델 공용 메시에는 영향 없음. */
   function releaseGeometry(st) {
-    for (const sf of st.surfaces || []) for (const m of [sf.floor, sf.walls, sf.pit, ...(sf.rims || []), ...(sf.pits || [])]) {
+    for (const sf of st.surfaces || []) for (const m of [sf.floor, sf.walls, sf.pit, sf.editorWallMesh, ...(sf.rims || []), ...(sf.pits || [])].filter(Boolean)) {
       deleteMesh(m);
     }
     st.surfaces = [];
@@ -326,7 +328,7 @@ const MapEditor = (() => {
       const nextUI=StudioUI.validate(next.ui);
       const prepared=await AssetBank.prepare(next.assets);
       AssetBank.applyPrepared(prepared);
-      maps=next.maps;activeMap=0;map=maps[0];selectedId=null;undoStack=[];redoStack=[];
+      maps=next.maps;mapSets={hard:null,normal:next.normalMaps||null,easy:next.easyMaps||null};mapLevel='hard';activeMap=0;map=maps[0];selectedId=null;undoStack=[];redoStack=[];Difficulty.set('hard');
       StudioUI.apply(nextUI,{history:false});UIHistory.reset();StudioUI.refreshAssets();
       setStartupProblem('');markModified();SaveStatus.sourceLoaded();render();if(typeof PageDesigner!=='undefined')PageDesigner.refresh();status('프로젝트를 불러왔습니다. 맵·UI·에셋이 함께 복원되었습니다.'+(nextUI.skipped.length?' 이 편집기에 없는 설정 '+nextUI.skipped.length+'개는 건너뛰었습니다. 최신 편집기로 열면 모두 적용됩니다.':''));return true;
     }catch(error){status('불러오기 실패: '+error.message,true);if(startup)setStartupProblem(error.message);return false;}finally{panel.inert=false;}
@@ -382,7 +384,7 @@ const MapEditor = (() => {
     panel.append(workflow);
     document.body.append(panel);
     const mapsBar=document.createElement('div');mapsBar.className='editor-mapbar';mapsBar.id='editor-mapbar';
-    mapsBar.innerHTML='<label>맵 <select id="editor-map-select" aria-label="편집할 맵"></select></label><input id="editor-map-name" aria-label="맵 이름" maxlength="40"><select id="editor-map-theme" aria-label="맵 꾸미기" title="맵 꾸미기(바닥·벽·바탕)"></select><button id="editor-undo" aria-label="실행 취소" title="Ctrl+Z">↶</button><button id="editor-redo" aria-label="다시 실행" title="Ctrl+Y">↷</button><details class="editor-menu"><summary>맵 관리</summary><div><button id="map-add">맵 추가</button><button id="map-copy">맵 복제</button><button id="map-quiz">O/X 예제 추가</button><button id="map-delete">맵 삭제</button><button id="map-up">앞으로 이동</button><button id="map-down">뒤로 이동</button><button id="editor-example">예제 맵으로 교체</button><button id="editor-empty">전체 비우기</button><label><input id="editor-all-maps" type="checkbox" checked>모든 맵 연속 테스트</label></div></details>';
+    mapsBar.innerHTML='<label>맵 <select id="editor-map-select" aria-label="편집할 맵"></select></label><input id="editor-map-name" aria-label="맵 이름" maxlength="40"><select id="editor-map-theme" aria-label="맵 꾸미기" title="맵 꾸미기(바닥·벽·바탕)"></select><select id="editor-map-level" aria-label="편집할 난이도" title="쉬움·어려움 맵 묶음. 게임 시작 창에서 고른 난이도의 묶음으로 플레이합니다."></select><button id="editor-undo" aria-label="실행 취소" title="Ctrl+Z">↶</button><button id="editor-redo" aria-label="다시 실행" title="Ctrl+Y">↷</button><details class="editor-menu"><summary>맵 관리</summary><div><button id="map-add">맵 추가</button><button id="map-copy">맵 복제</button><button id="map-quiz">O/X 예제 추가</button><button id="map-delete">맵 삭제</button><button id="map-up">앞으로 이동</button><button id="map-down">뒤로 이동</button><button id="editor-example">예제 맵으로 교체</button><button id="editor-empty">전체 비우기</button><label><input id="editor-all-maps" type="checkbox" checked>모든 맵 연속 테스트</label></div></details>';
 
     panel.querySelector('.editor-top').after(mapsBar);
     startupWarning=document.createElement('p');startupWarning.id='editor-startup-warning';startupWarning.setAttribute('role','alert');startupWarning.hidden=true;
@@ -403,6 +405,9 @@ const MapEditor = (() => {
     const themeOption=(label,value)=>{const o=document.createElement('option');o.textContent=label;o.value=value;return o;};
     themeSelect.replaceChildren(themeOption('꾸미기: 자동',''),...Object.entries(typeof MAP_THEMES!=='undefined'?MAP_THEMES:{}).map(([id,t])=>themeOption('꾸미기: '+t.label,id)));
     themeSelect.value=map.theme||'';
+    const levelSelect=panel.querySelector('#editor-map-level');
+    levelSelect.replaceChildren(...['hard','normal','easy'].map(id=>[id,Difficulty.levels[id]]).map(([id,label])=>{const option=document.createElement('option');option.value=id;option.textContent='난이도: '+label+' 맵';return option;}));
+    levelSelect.value=mapLevel;levelSelect.onchange=()=>switchLevel(levelSelect.value);
     themeSelect.onchange=()=>{const before=snapshot();if(themeSelect.value)map.theme=themeSelect.value;else delete map.theme;commit(before);};
     const name=panel.querySelector('#editor-map-name');name.value=map.name;name.onchange=()=>{const before=snapshot();map.name=name.value.trim()||'내가 만든 맵';commit(before);};
     const question = panel.querySelector('#editor-quiz-question');
@@ -435,7 +440,23 @@ const MapEditor = (() => {
   /** @param state {object} snapshot 결과. @returns {void} 맵 집합과 현재 선택 복원. */
   function restore(state){maps=state.maps;activeMap=state.activeMap;map=maps[activeMap];}
   /** 매개변수 없음. @returns {object} 전체 맵·UI·에셋을 담은 재사용 가능한 v4 프로젝트. */
-  function exportProject(){maps[activeMap]=map;return {kind:'onggi-project',version:4,maps:clone(maps),ui:StudioUI.exportData(),assets:AssetBank.exportData()};}
+  function exportProject(){maps[activeMap]=map;const set=level=>level===mapLevel?maps:mapSets[level];return {kind:'onggi-project',version:4,maps:clone(set('hard')),...(set('normal')?{normalMaps:clone(set('normal'))}:{}),...(set('easy')?{easyMaps:clone(set('easy'))}:{}),ui:StudioUI.exportData(),assets:AssetBank.exportData()};}
+  /** @param level {string} 'easy'·'normal'·'hard'. @returns {void} 편집할 맵 묶음을 바꿉니다. 그 난이도 맵이 없으면 어려움 맵을 복사해 만듭니다.
+   * 실행 취소 기록은 묶음마다 섞이지 않도록 비웁니다. 게임 난이도(Difficulty)도 같이 바꿔 테스트가 같은 묶음으로 돌아갑니다. */
+  function switchLevel(level){
+    if(!Difficulty.levels[level])return;
+    if(level!==mapLevel){
+      finishStroke();maps[activeMap]=map;
+      const created=!mapSets[level];
+      mapSets[mapLevel]=maps;
+      const next=mapSets[level]||clone(mapSets.hard);mapSets[level]=null;maps=next;mapLevel=level;
+      activeMap=Math.min(activeMap,maps.length-1);map=maps[activeMap];selectedId=null;undoStack=[];redoStack=[];
+      if(created)SaveStatus.changed();render();   // 묶음만 바꾸면 저장할 변경이 아닙니다
+      status(Difficulty.levels[level]+' 맵을 편집합니다.'+(created?' 어려움 맵을 복사해 '+Difficulty.levels[level]+' 맵을 새로 만들었습니다.':''));
+    }
+    Difficulty.set(level);
+    const select=panel.querySelector('#editor-map-level');if(select)select.value=mapLevel;
+  }
   /** @param index {number} 편집할 맵의 0부터 시작하는 번호. @returns {void} 현재 맵 보존 후 전환. */
   function switchMap(index){finishStroke();if(!Number.isInteger(index)||!maps[index])return;maps[activeMap]=map;activeMap=index;map=maps[index];selectedId=null;render();}
   /** 매개변수 없음. @returns {void} 맵 선택 목록과 삭제 버튼 상태를 갱신. */
@@ -484,5 +505,7 @@ const MapEditor = (() => {
   /** @param what {string} 내보낼 대상 이름. @returns {boolean} 내보내도 되면 true. 시작 실패 상태면 첫 번째 시도는 막고 경고합니다. */
   let exportArmed='';
   function confirmExport(what){if(!startupProblem||exportArmed===what)return true;exportArmed=what;status('지금은 설정 파일을 읽지 못해 예제 맵 상태입니다. 그래도 '+what+'을(를) 내보내려면 한 번 더 누르세요.',true);return false;}
-  return {chooseThenPlay,isChoosing:()=>Boolean(choosing),confirmExport,startupProblem:()=>startupProblem,listMaps, selectBlock,getSelected,setSelectedSkin:id=>updateProperty('skinAssetId',id),getActiveMap:()=>activeMap,open, play, playProject, load, advance, manageMap, switchMap, exportProject, getMap: () => clone(map) };
+  // 게임 시작 창에서 난이도를 바꾸면 편집 묶음도 따라갑니다.
+  Difficulty.onChange(level=>{if(level!==mapLevel)switchLevel(level);});
+  return {switchLevel,getLevel:()=>mapLevel,chooseThenPlay,isChoosing:()=>Boolean(choosing),confirmExport,startupProblem:()=>startupProblem,listMaps, selectBlock,getSelected,setSelectedSkin:id=>updateProperty('skinAssetId',id),getActiveMap:()=>activeMap,open, play, playProject, load, advance, manageMap, switchMap, exportProject, getMap: () => clone(map) };
 })();

@@ -283,6 +283,12 @@ function action(id) {
     if(/^https:\/\/[^\s"'<>]+$/.test(url)) window.open(url, '_blank', 'noopener');
     return;
   }
+  // 표지의 난이도·내 맵 만들기 버튼(UI.js drawTitleChoices).
+  if(id.startsWith('difficulty:')){Difficulty.set(id.slice(11));dirty=true;return;}
+  if(id==='maker'){if(typeof MapMaker!=='undefined')MapMaker.open();return;}
+  // 조작 방식: 기울이기는 이 클릭 안에서 센서 권한을 요청해야 합니다(iOS).
+  if(id==='control:manual'){GyroInput.useManual();return;}
+  if(id==='control:gyro'){void GyroInput.enable();return;}
   if((id==='guide'&&PageUI.page('drawGuide').enabled===false)||(id==='select'&&PageUI.page('drawSelect').enabled===false)){screen='title';dirty=true;return;}
   if(id==='start'||id==='replay'){PlayerGame.start();return;}
   // 표지의 출발 버튼: 옹기가 굴러가는 연출이 끝나면 TitleRoll이 옹기 선택 화면으로 넘깁니다.

@@ -26,7 +26,7 @@ const TeamSource = (() => {
       sound: () => ({ settings: settings(ui,soundKeys) }),
       asset: () => ({ settings: settings(ui,assetKeys), assets: project.assets }),
       physics: () => ({ onggiPhysics: ui.onggiPhysics || {} }),
-      map: () => ({ maps: project.maps })
+      map: () => ({ maps: project.maps, ...(project.normalMaps ? { normalMaps: project.normalMaps } : {}), ...(project.easyMaps ? { easyMaps: project.easyMaps } : {}) })
     }[role]();
     return JSON.parse(JSON.stringify({kind:'onggi-team-'+role,version:1,assets:[],...data}));
   }
@@ -52,7 +52,7 @@ const TeamSource = (() => {
       }
       assets.set(asset.id,asset);
     }
-    return JSON.parse(JSON.stringify({kind:'onggi-project',version:4,maps:parts.map.maps,ui,assets:[...assets.values()]}));
+    return JSON.parse(JSON.stringify({kind:'onggi-project',version:4,maps:parts.map.maps,...(parts.map.normalMaps?{normalMaps:parts.map.normalMaps}:{}),...(parts.map.easyMaps?{easyMaps:parts.map.easyMaps}:{}),ui,assets:[...assets.values()]}));
   }
 
   /** 읽기 3. @param role {string} 담당 종류. @param value {object} part 반환값.

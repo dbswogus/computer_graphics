@@ -68,7 +68,16 @@ const GAME_CONFIG = {
 // 조이스틱 중심 Y, UI 논리 픽셀.
     joystickRadius : 90,
 // 조이스틱 입력 반경.
-    joystickHitRadius : 125// 조이스틱을 잡을 수 있는 반경.
+    joystickHitRadius : 125,
+// 조이스틱을 잡을 수 있는 반경.
+    gyroFullTiltDegrees : 25,
+// 기울이기 모드: 기기를 이만큼(도) 기울이면 판이 최대로 기울어집니다. 클수록 둔하게.
+    gyroDeadZoneDegrees : 2,
+// 기울이기 모드: 이보다 작은 손떨림(도)은 무시합니다.
+    gyroFollowRate : 6,
+// 기울이기 모드: 판이 기기 각도를 따라가는 빠르기. 작을수록 부드럽고 느리게.
+    gyroMaxTilt : 0.8
+// 기울이기 모드: 판이 기울어지는 최대치(maxTiltDegrees의 배율). 1이면 조이스틱과 같고, 작을수록 덜 기울어 천천히 굴러갑니다.
   }
   ,
   ui : {
@@ -125,11 +134,28 @@ const GAME_CONFIG = {
       top : 135,
       bottom : 165,
 // 맵을 맞출 화면 여백, UI 논리 픽셀(1600×1000). 아래쪽은 조이스틱 자리입니다.
-      quizTop : 240
+      quizTop : 240,
 // O/X 문제가 표시되는 맵의 위쪽 여백.
+      wideLeft : 430,
+      wideRight : 300,
+      wideBottom : 40
+// 폰 가로처럼 넓은 화면: 왼쪽(기록 상자)·오른쪽(조이스틱·기울기) HUD 기둥을 피하고 아래 여백은 줄입니다.
     }
     ,
-    maxPixelRatio : 2// 렌더링 픽셀 밀도 상한.
+    letterboxColor : '#241a14',
+// 메뉴 화면(표지·옹기 고르기 등)에서 창 비율이 16:10과 달라 남는 띠의 색. 표지의 짙은 갈색에 맞췄습니다.
+    maxPixelRatio : 2,
+// 렌더링 픽셀 밀도 상한.
+    slowFrameMs : 24,
+// 게임 중 평균 프레임이 이 시간(ms)보다 길면 화질(픽셀 밀도)을 자동으로 낮춥니다.
+    screenFit : {
+      maxAspect : 2.4,
+// 게임 중 화면을 옆으로 넓혀 채울 최대 가로:세로 비율. 16:10(1.6)보다 넓은 폰 가로 화면에서 빈 띠를 없앱니다.
+      readableScale : .6,
+// HUD(기록·조이스틱 등)를 키우는 기준. 화면 배율이 이보다 작으면(작은 폰) 그만큼 키웁니다.
+      maxHudScale : 1.45
+// HUD를 최대 몇 배까지 키울지.
+    }
   }
   ,
   lighting : {
@@ -164,10 +190,19 @@ const GAME_CONFIG = {
     }
   }
   ,
+  difficulty : {
+    easy : { acceleration : 0.75, speed : 0.8, crumbleDelay : 1.6 },
+// 쉬움: 옹기 가속·최고 속도 배율, 금 간 바닥이 무너지기까지 시간 배율. 맵 자체는 편집기의 '쉬움 맵'에서 따로 고칩니다.
+    normal : { acceleration : 0.9, speed : 0.9, crumbleDelay : 1.25 },
+// 보통: 쉬움과 어려움의 중간.
+    hard : { acceleration : 1, speed : 1, crumbleDelay : 1 }
+// 어려움: 지금까지와 같은 값.
+  }
+  ,
   record : {
-    threeStarFailures : 0,
-// 이 횟수 이하로 실패하면 별 3개.
-    twoStarFailures : 3
+    threeStarFailures : 3,
+// 맵 4개 전체에서 이 횟수 이하로 떨어지면 별 3개.
+    twoStarFailures : 8
 // 이 횟수 이하로 실패하면 별 2개, 넘으면 1개.
   }
   ,

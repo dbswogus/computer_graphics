@@ -15,6 +15,13 @@ if(! gl) {
   if(notice) notice.style.display = 'block';
   throw new Error('WebGL 2를 사용할 수 없습니다.');
 }
+// 최적화: 이미 쓰는 셰이더·메시를 또 고르는 호출은 건너뜁니다(한 프레임에 수백 번 그리므로 휴대폰에서 차이가 큼).
+{
+  const useProgram = gl.useProgram.bind(gl), bindVertexArray = gl.bindVertexArray.bind(gl);
+  let program, vao;
+  gl.useProgram = p => { if(p !== program) { program = p; useProgram(p); } };
+  gl.bindVertexArray = v => { if(v !== vao) { vao = v; bindVertexArray(v); } };
+}
 const W = GAME_CONFIG.ui.logicalWidth,
 H = GAME_CONFIG.ui.logicalHeight,
 TAU = Math.PI * 2,
@@ -61,11 +68,17 @@ function mix(a, b, t) {
  * 다음에 읽을 함수: 이 함수 본문으로 완료. 호출부에서 다음 처리를 진행합니다.
  * 주의: 위 목록은 본문에서 참조하는 함수 순서이며 조건문에 따라 일부는 호출되지 않습니다.
  */
+// 최적화: 같은 색 글자를 매번 다시 해석하지 않도록 결과를 기억합니다(돌려받은 배열은 고치지 마세요).
+const rgbCache = new Map();
 function rgb(h) {
+  const hit = rgbCache.get(h);
+  if(hit) return hit;
   const c = [parseInt(h.slice(1, 3), 16) / 255,
   parseInt(h.slice(3, 5), 16) / 255,
   parseInt(h.slice(5, 7), 16) / 255];
-  return WARM_TONE ? warmTone(h, c) : c;
+  const result = WARM_TONE ? warmTone(h, c) : c;
+  rgbCache.set(h, result);
+  return result;
 }
 /* 갈색 톤 통일: 3D 맵의 초록·청록·회녹색(색상각 65°~215°)을 같은 밝기의 갈색 계열로 바꿉니다.
  * 빨강·주황·갈색 옹기와 무채색은 그대로 둡니다. 원래 색으로 되돌리려면 WARM_TONE = false. */
@@ -535,10 +548,7 @@ function mesh(v, n) {
  * 다음에 읽을 함수: mesh
  * 주의: 위 목록은 본문에서 참조하는 함수 순서이며 조건문에 따라 일부는 호출되지 않습니다.
  */
-function boxMesh() {
-  const v = [],
-  n = [];
-  const faces = [[[1,
+const BOX_FACES = [[[1,
   0,
   0],
   [[1,
@@ -628,10 +638,18 @@ function boxMesh() {
   [1,
   1,
   - 1]]]];
-  for(const [norm, pts] of faces) for(const i of [0, 1, 2, 0, 2, 3]) {
-    v.push(... pts [i].map(x => x * .5));
+/** @param v {number[]} 정점 목록(추가됨). @param n {number[]} 법선 목록(추가됨). @param x {number} @param y {number} @param z {number} 상자 가운데.
+ * @param sx {number} @param sy {number} @param sz {number} 상자 크기. @returns {void} 회전 없는 상자 하나의 삼각형 36개 정점을 덧붙입니다. */
+function appendBox(v, n, x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1) {
+  for(const [norm, pts] of BOX_FACES) for(const i of [0, 1, 2, 0, 2, 3]) {
+    const p = pts [i];
+    v.push(x + p [0] * .5 * sx, y + p [1] * .5 * sy, z + p [2] * .5 * sz);
     n.push(... norm);
   }
+}
+function boxMesh() {
+  const v = [], n = [];
+  appendBox(v, n);
   return mesh(v, n);
 }
 /**
@@ -682,8 +700,12 @@ function block(parent, x, y, z, sx, sy, sz, color, ang = 0, earth = false) {
   draw(cube, mul(parent, mul(translate(x, y, z), mul(rz(ang), scale(sx, sy, sz)))), color, earth);
 }
 /** 매개변수 없음. @returns {void} 16:10 게임 화면이 놓이는 캔버스 영역으로 뷰포트를 맞춥니다. */
+/** 매개변수 없음. @returns {number[4]} 게임 화면이 놓이는 캔버스 영역 [x, y, 폭, 높이](WebGL 픽셀, 아래에서부터). */
+function viewportRect() {
+  return [Math.round(layout.x * layout.dpr), Math.round((innerHeight - layout.y - layout.h) * layout.dpr), Math.round(layout.w * layout.dpr), Math.round(layout.h * layout.dpr)];
+}
 function applyViewport() {
-  gl.viewport(Math.round(layout.x * layout.dpr), Math.round((innerHeight - layout.y - layout.h) * layout.dpr), Math.round(layout.w * layout.dpr), Math.round(layout.h * layout.dpr));
+  gl.viewport(...viewportRect());
 }
 /**
  * [읽기 9: 렌더링 기반 / 함수 번호 18] scene
@@ -697,8 +719,17 @@ function applyViewport() {
 function scene(clear = true) {
   gl.disable(gl.BLEND);
   gl.enable(gl.DEPTH_TEST);
-  gl.clearColor(...rgb(PageUI.worldBackground() || C.cream), 1);
+  const world = PageUI.worldBackground();
+  if(clear && ! world) {
+    // 메뉴 화면(16:10 고정)은 창 비율이 달라 남는 위아래·양옆 띠를 표지와 어울리는 짙은 색으로 칠하고, 화면 영역만 원래 바탕으로 지웁니다.
+    gl.clearColor(...rgb(GAME_CONFIG.camera.letterboxColor), 1);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.enable(gl.SCISSOR_TEST);
+    gl.scissor(...viewportRect());
+  }
+  gl.clearColor(...rgb(world || C.cream), 1);
   gl.clear(clear ? gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT : gl.DEPTH_BUFFER_BIT);
+  gl.disable(gl.SCISSOR_TEST);
   Lighting.useStudio();
   if(screen === 'play' || screen === 'arrival' || screen === 'monologue') {
     worldScene();
@@ -751,10 +782,18 @@ function scene(clear = true) {
  * 다음에 읽을 함수: round → scene → drawUI → drawMonologuePortrait
  * 주의: 위 목록은 본문에서 참조하는 함수 순서이며 조건문에 따라 일부는 호출되지 않습니다.
  */
+let lastUIDraw = 0;
 function render() {
+  // 게임 화면과 메뉴 화면은 화면 맞춤이 달라서(Camera.js wideScreen) 화면이 바뀌면 다시 맞춥니다.
+  if(wideScreen() !== layout.wide) resize();
   applyViewport();
   scene();
-  if(dirty) drawUI();
+  // 최적화: 게임 중에는 UI(기록·기울기 다이얼)를 초당 30번까지만 다시 그려 올립니다. 1600×1000 그림 올리기가 휴대폰에서 무겁습니다.
+  const now = performance.now();
+  if(dirty && (screen !== 'play' || now - lastUIDraw >= 30)) {
+    lastUIDraw = now;
+    drawUI();
+  }
   gl.disable(gl.DEPTH_TEST);
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);

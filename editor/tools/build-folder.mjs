@@ -3,12 +3,13 @@ import path from 'node:path';
 import vm from 'node:vm';
 import {TextEncoder} from 'node:util';
 import {Buffer} from 'node:buffer';
+import {createHash} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import {buildPlayer} from './build-player.mjs';
 
 /** @param single {object} 기존 플레이어 빌드 결과. @returns {object} 코드가 개별 JS에 들어 있는 폴더 템플릿. */
 function folderTemplate(single) {
-  const names=['config/UILayout.js','config/GameConfig.js','config/UIText.js','render/Lighting.js','render/Renderer.js','models/Onggi.js','data/onggiData.js','map/StageData.js','map/BlockMap.js','data/ProjectData.js','game/GyroInput.js','ui/SettingsMenu.js','game/OnggiPhysics.js','game/GameSound.js','game/Physics.js','map/Map.js','map/Obstacles.js','core/PlayRecord.js','core/Game.js','ui/TitleBackground.js','ui/UI.js','camera/Camera.js','game/Input.js','render/AssetBank.js','ui/UIPageData.js','ui/PageUI.js','ui/UISettings.js','main.js','core/PlayerGame.js'];
+  const names=['config/UILayout.js','config/GameConfig.js','config/UIText.js','render/Lighting.js','render/Renderer.js','models/Onggi.js','data/onggiData.js','map/StageData.js','map/BlockMap.js','data/ProjectData.js','game/GyroInput.js','ui/SettingsMenu.js','game/OnggiPhysics.js','game/Difficulty.js','game/GameSound.js','game/Physics.js','map/Map.js','map/Obstacles.js','core/PlayRecord.js','core/Game.js','ui/TitleBackground.js','ui/UI.js','camera/Camera.js','game/Input.js','render/AssetBank.js','ui/UIPageData.js','ui/PageUI.js','ui/UISettings.js','main.js','game/MapMaker.js','core/PlayerGame.js'];
   const sources=[...single.template.suffix.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
   if(sources.length!==names.length)throw Error('플레이어 script 순서가 바뀌었습니다. 폴더 빌드 목록을 함께 수정하세요.');
   const files={};
@@ -44,7 +45,11 @@ export function buildFolder(base,projectFile,options={}) {
       fs.rmSync(release,{recursive:true,force:true});
     }
     fs.mkdirSync(release,{recursive:true});
-    for(const [name,data]of Object.entries(files)){const file=path.join(release,name);fs.mkdirSync(path.dirname(file),{recursive:true});fs.writeFileSync(file,data);}
+    // 캐시 무효화: GitHub Pages는 파일을 10분까지 캐시하고 휴대폰 브라우저는 더 오래 들고 있습니다.
+    // index.html이 부르는 파일 주소 뒤에 ?v=내용해시 를 붙여, 내용이 바뀐 파일만 새로 받게 합니다.
+    const version=name=>files[name]===undefined?'':'?v='+createHash('sha1').update(files[name]).digest('hex').slice(0,10);
+    const versionedIndex=Buffer.from(files['index.html']).toString('utf8').replace(/(src|href)="([^"?#:]+)"/g,(all,attr,name)=>attr+'="'+name+version(name)+'"');
+    for(const [name,data]of Object.entries(files)){const file=path.join(release,name);fs.mkdirSync(path.dirname(file),{recursive:true});fs.writeFileSync(file,name==='index.html'?versionedIndex:data);}
   }
   fs.writeFileSync(path.join(base,'src/export/FolderBundle.js'),'// 자동 생성. src를 바꾼 뒤 npm run build:editor로 갱신합니다.\nconst GAME_FOLDER_TEMPLATE='+JSON.stringify(template,null,1)+';\n');
   fs.mkdirSync(path.join(base,'src/data'),{recursive:true});
