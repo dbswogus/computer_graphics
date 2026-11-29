@@ -246,7 +246,7 @@ function tick(dt) {
   elapsed += dt;
   totalTime += dt;
   invulnerable = Math.max(0, invulnerable - dt);
-  const profile = OnggiPhysics.current();
+  const profile = OnggiPhysics.current(), assist = Difficulty.assist();   // 쉬움이면 천천히(GAME_CONFIG.difficulty)
   const st = STAGES [stage],
   turn = input();
   if(turn.direct) {
@@ -272,15 +272,16 @@ function tick(dt) {
     tiltZ *= STICK_LIMIT / magnitude;
   }
 // Actual two-axis gravity projection into the tilted board's XZ plane.
-  const ax = - GAME_CONFIG.physics.gravity * GAME_CONFIG.physics.gravityScale * profile.accelerationScale * Math.sin(angle),
-  az = GAME_CONFIG.physics.gravity * GAME_CONFIG.physics.gravityScale * profile.accelerationScale * Math.cos(angle) * Math.sin(tiltZ);
+  const ax = - GAME_CONFIG.physics.gravity * GAME_CONFIG.physics.gravityScale * profile.accelerationScale * assist.acceleration * Math.sin(angle),
+  az = GAME_CONFIG.physics.gravity * GAME_CONFIG.physics.gravityScale * profile.accelerationScale * assist.acceleration * Math.cos(angle) * Math.sin(tiltZ);
   const damping = profile.damping;
   vx =(vx + ax * dt) * Math.exp(- damping * dt);
   vz =(vz + az * dt) * Math.exp(- damping * dt);
   const speed = Math.hypot(vx, vz);
-  if(speed > profile.maxSpeed) {
-    vx *= profile.maxSpeed / speed;
-    vz *= profile.maxSpeed / speed;
+  const maxSpeed = profile.maxSpeed * assist.speed;
+  if(speed > maxSpeed) {
+    vx *= maxSpeed / speed;
+    vz *= maxSpeed / speed;
   }
   const oldX = px,
   oldZ = pz;
@@ -316,7 +317,7 @@ function tick(dt) {
     }
     else if(c.charge > 0 || inRect(px, pz, r, R * .1)) {
       c.charge += dt;
-      if(c.charge >= GAME_CONFIG.physics.crumblingDelay) {
+      if(c.charge >= GAME_CONFIG.physics.crumblingDelay * Difficulty.assist().crumbleDelay) {
         c.down = GAME_CONFIG.physics.crumblingRecovery;
         notify('금 간 바닥이 무너졌어요!', 2);
       }

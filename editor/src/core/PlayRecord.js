@@ -13,7 +13,7 @@ const PlayRecord = (() => {
     const shape = b => [b.x, b.z, b.w, b.d, b.r, b.axis, b.period, b.amp, b.rotation];
     const stages = STAGES.map(st => [st.route, st.checks, st.quiz?.answer,
       ...['floorBlocks', 'editorWalls', 'holes', 'sweepers', 'crumbles'].map(key => (st[key] || []).map(shape))]);
-    const source = JSON.stringify([stages, GAME_CONFIG.physics, selected, OnggiPhysics.get(selected)]);
+    const source = JSON.stringify([stages, GAME_CONFIG.physics, selected, OnggiPhysics.get(selected), Difficulty.level, Difficulty.assist()]);
     let hash = 2166136261;
     for (let i = 0; i < source.length; i++) hash = Math.imul(hash ^ source.charCodeAt(i), 16777619);
     return (hash >>> 0).toString(36) + '-' + source.length.toString(36);

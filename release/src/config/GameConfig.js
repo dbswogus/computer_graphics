@@ -188,6 +188,15 @@ const GAME_CONFIG = {
     }
   }
   ,
+  difficulty : {
+    easy : { acceleration : 0.75, speed : 0.8, crumbleDelay : 1.6 },
+// 쉬움: 옹기 가속·최고 속도 배율, 금 간 바닥이 무너지기까지 시간 배율. 맵 자체는 편집기의 '쉬움 맵'에서 따로 고칩니다.
+    normal : { acceleration : 0.9, speed : 0.9, crumbleDelay : 1.25 },
+// 보통: 쉬움과 어려움의 중간.
+    hard : { acceleration : 1, speed : 1, crumbleDelay : 1 }
+// 어려움: 지금까지와 같은 값.
+  }
+  ,
   record : {
     threeStarFailures : 3,
 // 맵 4개 전체에서 이 횟수 이하로 떨어지면 별 3개.

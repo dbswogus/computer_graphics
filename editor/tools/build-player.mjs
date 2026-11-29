@@ -37,7 +37,7 @@ function settingsModule(base) {
 /** @param base {string} 소스 루트. @returns {{prefix:string,suffix:string}} 프로젝트 JSON을 끼워 넣을 단일 HTML 템플릿. */
 export function makeTemplate(base) {
   const read=file=>fs.readFileSync(path.join(base,'src',file),'utf8').replace(/\r\n/g,'\n');
-  const order=['config/UILayout.js','config/GameConfig.js','config/UIText.js','render/Lighting.js','render/Renderer.js','models/Onggi.js','data/onggiData.js','STAGES','editor/BlockMap.js','editor/ProjectData.js','game/GyroInput.js','ui/SettingsMenu.js','game/OnggiPhysics.js','game/GameSound.js','game/Physics.js','map/Map.js','map/Obstacles.js','core/PlayRecord.js','core/Game.js','ui/TitleBackground.js','ui/UI.js','camera/Camera.js','game/Input.js','editor/AssetBank.js','ui/UIPageData.js','ui/PageUI.js','SETTINGS','main.js','export/PlayerBootstrap.js'];
+  const order=['config/UILayout.js','config/GameConfig.js','config/UIText.js','render/Lighting.js','render/Renderer.js','models/Onggi.js','data/onggiData.js','STAGES','editor/BlockMap.js','editor/ProjectData.js','game/GyroInput.js','ui/SettingsMenu.js','game/OnggiPhysics.js','game/Difficulty.js','game/GameSound.js','game/Physics.js','map/Map.js','map/Obstacles.js','core/PlayRecord.js','core/Game.js','ui/TitleBackground.js','ui/UI.js','camera/Camera.js','game/Input.js','editor/AssetBank.js','ui/UIPageData.js','ui/PageUI.js','SETTINGS','main.js','game/MapMaker.js','export/PlayerBootstrap.js'];
   const scripts=order.map(file=>{
     let source=file==='STAGES'?'const STAGES=[];':file==='SETTINGS'?settingsModule(base):read(file);
     if(file==='core/Game.js'){

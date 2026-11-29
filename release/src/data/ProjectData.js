@@ -33,6 +33,14 @@ const ProjectData = (() => {
     }
     if (!Array.isArray(project.assets) || project.assets.length > 30) throw Error('에셋은 최대 30개입니다.');
     const maps=project.maps.map(unitMap);
+    // 쉬움·보통 난이도용 맵 묶음(선택). 없으면 그 난이도에서도 maps를 씁니다(Difficulty.js).
+    const extra={};
+    for(const [key,name] of [['easyMaps','쉬움'],['normalMaps','보통']]){
+      if(project[key]===undefined)continue;
+      if(!Array.isArray(project[key])||project[key].length<1||project[key].length>20)throw Error(name+' 맵은 1~20개여야 합니다.');
+      extra[key]=project[key].map(unitMap);
+    }
+    const allMaps=[...maps,...Object.values(extra).flat()];
     const ids=new Set();let dataSize=0;
     for(const asset of project.assets){
       if(!asset||typeof asset.id!=='string'||!/^[\w-]{1,80}$/.test(asset.id)||ids.has(asset.id)||typeof asset.name!=='string'||typeof asset.data!=='string'||!['image','font','audio','model'].includes(asset.kind))throw Error('에셋의 ID/종류/데이터를 확인하세요.');
@@ -41,7 +49,7 @@ const ProjectData = (() => {
     }
     for(const [key,kind]of [['imageAssetId','image'],['bgmAssetId','audio'],['floorAssetId','image']])if(project.ui?.[key]&&!project.assets.some(a=>a.id===project.ui[key]&&a.kind===kind))throw Error('UI/BGM이 참조하는 에셋이 없습니다.');
     for(const id of Object.values(project.ui?.onggiAssets||{}))if(!project.assets.some(a=>a.id===id&&a.kind==='model'))throw Error('옹기가 참조하는 OBJ 에셋이 없습니다.');
-    for(const map of maps)for(const block of map.blocks)if(block.assetId&&!ids.has(block.assetId))throw Error('블록이 참조하는 에셋이 JSON에 없습니다.');
+    for(const map of allMaps)for(const block of map.blocks)if(block.assetId&&!ids.has(block.assetId))throw Error('블록이 참조하는 에셋이 JSON에 없습니다.');
     for (const [model,image] of Object.entries(project.ui?.modelTextures||{})) {
       if (!project.assets.some(a=>a.id===model&&a.kind==='model') ||
           !project.assets.some(a=>a.id===image&&a.kind==='image')) throw Error('OBJ 텍스처에 연결된 모델 또는 이미지가 없습니다.');
@@ -53,8 +61,8 @@ const ProjectData = (() => {
     };
     for (const [type,id] of Object.entries(project.ui?.blockAssets || {})) visual(id,type);
     for (const id of Object.values(project.ui?.sfx || {})) if (!project.assets.some(a=>a.id===id && a.kind==='audio')) throw Error('효과음이 참조하는 오디오가 없습니다.');
-    for (const m of maps) for (const b of m.blocks) if (b.skinAssetId) visual(b.skinAssetId,b.type);
-    return {kind:'onggi-project',version:4,maps,ui:project.ui||{},assets:project.assets};
+    for (const m of allMaps) for (const b of m.blocks) if (b.skinAssetId) visual(b.skinAssetId,b.type);
+    return {kind:'onggi-project',version:4,maps,...extra,ui:project.ui||{},assets:project.assets};
   }
   /** @param value {object} 전체 프로젝트. @param id {string} 삭제할 에셋 ID.
    * @returns {object} {project,removedBlocks,clearedBindings}. 원본 객체/파일은 변경하지 않음.
@@ -65,7 +73,7 @@ const ProjectData = (() => {
     if(!project.assets.some(a=>a.id===id))throw Error('삭제할 에셋을 선택하세요.');
     let removedBlocks=0,clearedBindings=0;
     project.assets=project.assets.filter(a=>a.id!==id);
-    for(const map of project.maps) {
+    for(const map of [...project.maps,...(project.easyMaps||[]),...(project.normalMaps||[])]) {
       map.blocks=map.blocks.filter(b=>{if(b.type==='asset'&&b.assetId===id){removedBlocks++;return false;}return true;});
       for(const b of map.blocks)for(const key of ['assetId','skinAssetId'])if(b[key]===id){delete b[key];clearedBindings++;}
     }

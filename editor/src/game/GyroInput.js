@@ -89,10 +89,15 @@ const GyroInput = (() => {
   /** 매개변수 없음. @returns {void} 시작 선택·재보정 버튼 구성. 권한 요청은 자동 실행하지 않음. */
   function initialize() {
     dialog=document.createElement('section');dialog.className='studio-dialog';dialog.id='control-dialog';
-    dialog.innerHTML='<div class="studio-card"><h2 id="control-title">어떻게 조작할까요?</h2><p id="control-hint">키보드/화면 조이스틱 또는 기기를 기울이는 모드를 선택하세요.</p><button id="choose-manual">키보드 · 조이스틱</button> <button id="choose-gyro">휴대폰 · 태블릿 기울이기</button><p id="gyro-message" role="status"></p><button id="gyro-continue" hidden>센서 모드로 계속</button></div>';
+    dialog.innerHTML='<div class="studio-card"><h2 id="control-title">어떻게 조작할까요?</h2><p id="difficulty-row"><b>난이도</b> <button id="difficulty-easy" data-level="easy">쉬움</button> <button id="difficulty-normal" data-level="normal">보통</button> <button id="difficulty-hard" data-level="hard">어려움</button></p><p id="control-hint">키보드/화면 조이스틱 또는 기기를 기울이는 모드를 선택하세요.</p><button id="choose-manual">키보드 · 조이스틱</button> <button id="choose-gyro">휴대폰 · 태블릿 기울이기</button><p id="gyro-message" role="status"></p><button id="gyro-continue" hidden>센서 모드로 계속</button></div>';
     document.body.append(dialog);message=document.getElementById('gyro-message');message.textContent='';   // 처음에는 비워 둠. 기울이기 실패 때만 이유 표시
     document.getElementById('choose-manual').onclick=()=>{requestId++;mode='manual';window.removeEventListener('deviceorientation',orientation);clearTimeout(timer);dialog.hidden=true;clearInput();};
     document.getElementById('choose-gyro').onclick=enable;
+    // 난이도: 고른 버튼을 진하게 표시합니다. 바꾸면 Difficulty가 맵을 다시 만듭니다(PlayerBootstrap.js·MapEditor.js).
+    const levelButtons=[['easy',document.getElementById('difficulty-easy')],['normal',document.getElementById('difficulty-normal')],['hard',document.getElementById('difficulty-hard')]].filter(([,b])=>b);
+    const showLevel=()=>{for(const [level,b] of levelButtons){const on=level===Difficulty.level;b.setAttribute('aria-pressed',String(on));b.style.cssText='min-width:96px;font-size:18px;padding:10px 20px;'+(on?'background:#c96f2d;color:#fff;border-color:#8d4718;font-weight:bold':'');}};
+    for(const [level,b] of levelButtons)b.onclick=()=>{Difficulty.set(level);showLevel();};
+    Difficulty.onChange(showLevel);showLevel();
     document.getElementById('gyro-continue').onclick=()=>{if(!latest){message.textContent='센서가 아직 준비되지 않았습니다. 일반 조작을 선택할 수 있습니다.';return;}calibrate();dialog.hidden=true;};
     SettingsMenu.initialize();
     const select=document.createElement('button');select.id='control-choose';select.textContent=UI_TEXT.controls_choose;select.onclick=()=>{SettingsMenu.close();choose();};
