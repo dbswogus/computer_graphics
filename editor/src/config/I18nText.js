@@ -289,4 +289,8 @@ const I18N_TEXT = {
   "맵을 처음 모양으로 되돌렸어요.": { en : "Map reset to how it started.", zh : "地图已恢复到最初的样子。", ja : "マップを最初の形にもどしたよ。" },
   "맵을 지웠어요.": { en : "Map deleted.", zh : "地图已删除。", ja : "マップを消したよ。" },
   "도착 성공! 잘했어요. 맵을 더 꾸며 보거나 새 맵을 만들어 보세요.": { en : "You reached the goal! Great job. Decorate your map more or make a new one.", zh : "到达成功！做得好。再装饰一下地图，或做一张新地图吧。", ja : "ゴール成功！よくできたね。マップをもっとかざるか、新しいマップを作ってみよう。" },
+  "이 맵만 굴리기 ▶": { en : "Play this map ▶", zh : "只玩这张 ▶", ja : "このマップだけ ▶" },
+  "처음부터 모두 굴리기 ▶▶": { en : "Play all from Map 1 ▶▶", zh : "从第1张连续玩 ▶▶", ja : "1番から全部 ▶▶" },
+  "{n}번 맵": { en : "Map {n}", zh : "第{n}张地图", ja : "マップ{n}" },
+  "내 맵을 모두 지나왔어요! 정말 잘했어요.": { en : "You cleared all your maps! Amazing job.", zh : "你通关了所有地图！真厉害。", ja : "自分のマップを全部クリア！すごいね。" },
 };

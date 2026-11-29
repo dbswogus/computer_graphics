@@ -141,7 +141,7 @@ const MapMaker = (() => {
   function labels() {
     const set = (selector, text) => { const node = panel.querySelector(selector); if(node) node.textContent = tr(text); };
     set('h2', '내 맵 만들기'); set('#maker-map-label', '맵'); set('#maker-delete', '이 맵 지우기');
-    set('#maker-play', '굴려 보기 ▶'); set('#maker-close', '처음 화면으로');
+    set('#maker-play', '이 맵만 굴리기 ▶'); set('#maker-play-all', '처음부터 모두 굴리기 ▶▶'); set('#maker-close', '처음 화면으로');
     board.setAttribute('aria-label', tr('맵 칸'));
     for(const b of panel.querySelectorAll('[data-tool]')) { const label = b.querySelector('span'); if(label) label.textContent = tr(tools.find(t => t [0] === b.dataset.tool) [1]); }
     if(backButton) backButton.textContent = tr('만들기로 돌아가기');
@@ -174,18 +174,23 @@ const MapMaker = (() => {
   function close() { panel.hidden = true; }
 
   /** 매개변수 없음. @returns {void} 안전장치를 통과하면 지금 맵 하나로 게임을 시작합니다. 원래 맵은 그대로 보관합니다. */
-  function play() {
-    const reason = problem(maps [active]);
-    if(reason) { say(reason); return; }
+  /** @param all {boolean} true면 1번 맵부터 만든 맵을 모두 이어서, false면 지금 맵만. @returns {void}
+   * 안전장치를 모두 통과해야 시작합니다. 문제가 있는 맵이 있으면 그 맵을 열고 이유를 알려 줍니다. */
+  function play(all = false) {
+    const list = all ? maps.map((_, i) => i) : [active];
+    for(const i of list) {
+      const reason = problem(maps [i]);
+      if(reason) { active = i; refresh(); say(reason); if(all && maps.length > 1) message.textContent = tr('{n}번 맵').replace('{n}', i + 1) + ': ' + message.textContent; return; }
+    }
     save();
-    const stageData = BlockMap.compile(toBlockMap(maps [active]), OnggiPhysics.maxRadius(StudioUI.settings.onggiPhysics));
+    const stagesData = list.map(i => BlockMap.compile(toBlockMap(maps [i]), OnggiPhysics.maxRadius(StudioUI.settings.onggiPhysics)));
     playing = { originals : [...STAGES] };
-    STAGES.splice(0, STAGES.length, stageData);
+    STAGES.splice(0, STAGES.length, ...stagesData);
     buildStageGeometry();
-    for(const sf of stageData.surfaces) sf.wallSegments.push(...stageData.editorWalls);
+    for(const st of stagesData) for(const sf of st.surfaces) sf.wallSegments.push(...st.editorWalls);
     close();
     AssetBank.unlockEffects();
-    PlayRecord.start(); startStage(0); screen = 'play'; PageUI.enterStage(true); dirty = true;
+    PlayRecord.start(); startStage(0); screen = 'play'; dirty = true;   // 내 맵은 본 게임 독백 없이 바로 시작
     backButton.hidden = false;
   }
 
@@ -203,7 +208,9 @@ const MapMaker = (() => {
   /** 매개변수 없음. @returns {boolean} 내 맵을 굴리는 중에 도착하면 만들기 화면으로 돌아가고 true(PlayerBootstrap.advance에서 호출). */
   function finished() {
     if(! playing) return false;
-    stop(true, '도착 성공! 잘했어요. 맵을 더 꾸며 보거나 새 맵을 만들어 보세요.');
+    // 이어서 굴리는 중이면 다음 맵으로, 마지막 맵이면 만들기 화면으로 돌아갑니다.
+    if(stage < STAGES.length - 1) { startStage(stage + 1); screen = 'play'; dirty = true; return true; }
+    stop(true, STAGES.length > 1 ? '내 맵을 모두 지나왔어요! 정말 잘했어요.' : '도착 성공! 잘했어요. 맵을 더 꾸며 보거나 새 맵을 만들어 보세요.');
     return true;
   }
 
@@ -222,7 +229,7 @@ const MapMaker = (() => {
       #maker-board-wrap{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
       #maker-board{touch-action:none;border-radius:8px;box-shadow:0 3px 0 #2e1a0e}
       #maker footer{display:flex;flex-wrap:wrap;align-items:center;gap:8px}#maker-message{flex:1;min-width:200px;font-weight:bold}
-      #maker-play{background:#2e9b5a!important;color:#fff!important;border-color:#1d5f37!important;font-size:20px!important;padding:8px 22px!important}
+      #maker-play,#maker-play-all{background:#2e9b5a!important;color:#fff!important;border-color:#1d5f37!important;font-size:20px!important;padding:8px 22px!important}
       #maker-back{position:fixed;z-index:35;left:max(10px,1vw);font:bold 18px sans-serif;padding:10px 18px;border:3px solid #2e1a0e;border-radius:12px;background:#f7e9c9;color:#5c3d26;box-shadow:0 4px 0 #140c07;cursor:pointer}
       #maker-back{top:max(10px,1.5vh)}
       /* 폰 가로처럼 낮은 화면: 도구는 왼쪽 세로줄, 굴려 보기는 오른쪽에 두고 칸을 최대한 크게 */
@@ -239,7 +246,7 @@ const MapMaker = (() => {
     panel = document.createElement('section'); panel.id = 'maker'; panel.hidden = true;
     panel.innerHTML = '<header><h2></h2><span id="maker-map-label"></span><span id="maker-maps"></span><button id="maker-delete"></button></header>' +
       '<div id="maker-tools"></div><div id="maker-board-wrap"><canvas id="maker-board"></canvas></div>' +
-      '<footer><span id="maker-message" role="status"></span><button id="maker-play"></button><button id="maker-close"></button></footer>';
+      '<footer><span id="maker-message" role="status"></span><button id="maker-play"></button><button id="maker-play-all"></button><button id="maker-close"></button></footer>';
     document.body.append(panel);
     board = panel.querySelector('#maker-board'); message = panel.querySelector('#maker-message');
     const toolbar = panel.querySelector('#maker-tools');
@@ -257,7 +264,8 @@ const MapMaker = (() => {
     board.addEventListener('pointerdown', e => { e.preventDefault(); painting = true; board.setPointerCapture?.(e.pointerId); const c = cellAt(e); if(c) { paint(...c); draw(); } });
     board.addEventListener('pointermove', e => { if(! painting) return; const c = cellAt(e); if(c) { paint(...c); draw(); } });
     for(const name of ['pointerup', 'pointercancel']) board.addEventListener(name, () => { if(painting) { painting = false; save(); say(''); } });
-    panel.querySelector('#maker-play').onclick = play;
+    panel.querySelector('#maker-play').onclick = () => play(false);
+    panel.querySelector('#maker-play-all').onclick = () => play(true);
     panel.querySelector('#maker-close').onclick = close;
     panel.querySelector('#maker-delete').onclick = () => {
       if(maps.length === 1) { maps = [starter(0)]; say('맵을 처음 모양으로 되돌렸어요.', true); }
