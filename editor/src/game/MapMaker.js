@@ -180,7 +180,7 @@ const MapMaker = (() => {
    * 내 맵 지형을 지우고 원래 맵을 되돌립니다(원래 맵의 3D 지형은 지우지 않았으므로 그대로 씁니다). */
   function stop(reopen = true, text = '') {
     if(! playing) return;
-    for(const st of STAGES) for(const sf of st.surfaces || []) for(const m of [sf.floor, sf.walls, sf.pit, ...(sf.rims || []), ...(sf.pits || [])]) deleteMesh(m);
+    for(const st of STAGES) for(const sf of st.surfaces || []) for(const m of [sf.floor, sf.walls, sf.pit, sf.editorWallMesh, ...(sf.rims || []), ...(sf.pits || [])].filter(Boolean)) deleteMesh(m);
     STAGES.splice(0, STAGES.length, ...playing.originals);
     playing = null; stage = 0; backButton.hidden = true;
     clearInput(); screen = 'title'; dirty = true;
@@ -194,13 +194,13 @@ const MapMaker = (() => {
     return true;
   }
 
-  let backButton = null, entry = null;
+  let backButton = null;
   /** 매개변수 없음. @returns {void} 만들기 화면·처음 화면 진입 단추·플레이 중 돌아가기 단추를 만듭니다. */
   function initialize() {
     const style = document.createElement('style');
     style.textContent = `
       #maker{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;gap:8px;padding:10px 12px;background:#f6ecd8;color:#3b2716;font:16px/1.4 sans-serif}
-      #maker[hidden],#maker-entry[hidden],#maker-back[hidden]{display:none}
+      #maker[hidden],#maker-back[hidden]{display:none}
       #maker header{display:flex;flex-wrap:wrap;align-items:center;gap:8px}#maker h2{margin:0 8px 0 0;font-size:22px}
       #maker button{font:inherit;font-weight:bold;border:3px solid #5c3d26;border-radius:12px;background:#fff8ea;color:#3b2716;padding:6px 12px;cursor:pointer;touch-action:manipulation}
       #maker button.on{background:#c96f2d;color:#fff;border-color:#7a3d12}
@@ -210,8 +210,8 @@ const MapMaker = (() => {
       #maker-board{touch-action:none;border-radius:8px;box-shadow:0 3px 0 #2e1a0e}
       #maker footer{display:flex;flex-wrap:wrap;align-items:center;gap:8px}#maker-message{flex:1;min-width:200px;font-weight:bold}
       #maker-play{background:#2e9b5a!important;color:#fff!important;border-color:#1d5f37!important;font-size:20px!important;padding:8px 22px!important}
-      #maker-entry,#maker-back{position:fixed;z-index:35;left:max(10px,1vw);bottom:max(10px,1.5vh);font:bold 18px sans-serif;padding:10px 18px;border:3px solid #2e1a0e;border-radius:12px;background:#f7e9c9;color:#5c3d26;box-shadow:0 4px 0 #140c07;cursor:pointer}
-      #maker-back{top:max(10px,1.5vh);bottom:auto}
+      #maker-back{position:fixed;z-index:35;left:max(10px,1vw);font:bold 18px sans-serif;padding:10px 18px;border:3px solid #2e1a0e;border-radius:12px;background:#f7e9c9;color:#5c3d26;box-shadow:0 4px 0 #140c07;cursor:pointer}
+      #maker-back{top:max(10px,1.5vh)}
       /* 폰 가로처럼 낮은 화면: 도구는 왼쪽 세로줄, 굴려 보기는 오른쪽에 두고 칸을 최대한 크게 */
       @media (max-height:560px) and (orientation:landscape){
         #maker{display:grid;grid-template-columns:auto 1fr auto;grid-template-rows:auto minmax(0,1fr);gap:6px;padding:6px 8px}
@@ -252,16 +252,14 @@ const MapMaker = (() => {
       save(); refresh();
     };
     window.addEventListener('resize', () => { if(! panel.hidden) draw(); });
-    entry = document.createElement('button'); entry.id = 'maker-entry'; entry.textContent = '내 맵 만들기'; entry.hidden = true; entry.onclick = open;
     backButton = document.createElement('button'); backButton.id = 'maker-back'; backButton.textContent = '만들기로 돌아가기'; backButton.hidden = true;
     backButton.onclick = () => stop(true);
-    document.body.append(entry, backButton);
-    // 처음 화면에서만 진입 단추를 보여 주고, 내 맵을 굴리다 다른 화면(처음 화면 등)으로 가면 원래 맵을 되돌립니다.
+    document.body.append(backButton);
+    // 내 맵을 굴리다 다른 화면(처음 화면 등)으로 가면 원래 맵을 되돌립니다. 진입은 표지의 '내 맵 만들기' 버튼(UI.js).
     setInterval(() => {
       if(playing && ! ['play', 'arrival', 'monologue'].includes(screen)) stop(false);
-      entry.hidden = ! (screen === 'title' && panel.hidden && ! playing && ! GyroInput.isChoosing());
     }, 250);
   }
 
-  return { initialize, open, play, stop, finished, problem, toBlockMap, isPlaying : () => Boolean(playing), isOpen : () => panel && ! panel.hidden };
+  return { initialize, open, play, stop, finished, problem, toBlockMap, isPlaying : () => Boolean(playing), isOpen : () => Boolean(panel && ! panel.hidden), isReady : () => Boolean(panel) };
 })();

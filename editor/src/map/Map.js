@@ -320,8 +320,18 @@ function worldObjects(root, st, shadowed) {
     AssetBank.drawFloorSkins(sf,base,floorColor);
     draw(sf.pit, base, '#8a5c3c', MATERIAL.pit, undefined, { origin : [0, sf.height || 0, 0] });
     draw(sf.walls, base, theme ? wallColor : '#e6d5ad', theme ? wallKind : 0);
+    // 최적화: 편집기 벽(O/X 방 벽 제외)은 판과 함께 움직일 뿐 모양이 변하지 않으므로, 외형 에셋이 없는 벽을 한 메시로 합쳐 한 번에 그립니다.
+    // (벽마다 따로 그리면 공방에서 벽 50여 개 × 그림자 포함 2번 = 100번 넘게 그렸습니다.) 벽 외형 에셋 설정이 바뀌면 다시 합칩니다.
+    const wallSkin = StudioUI.settings.blockAssets?.wall || '';
+    if(sf.editorWallMesh?.skin !== wallSkin) {
+      if(sf.editorWallMesh) deleteMesh(sf.editorWallMesh);
+      const v = [], n = [];
+      for(const wall of sf.editorWalls || []) if(! wall.roomId && ! AssetBank.skinId('wall', wall)) appendBox(v, n, wall.x, .35, wall.z, wall.w, .7, wall.d);
+      sf.editorWallMesh = Object.assign(mesh(v, n), { skin : wallSkin });
+    }
+    if(sf.editorWallMesh.count) draw(sf.editorWallMesh, base, wallColor, wallKind);
     for (const wall of sf.editorWalls || []) {
-      if (!wall.roomId && !AssetBank.drawBlock('wall',wall,base,.35,.7,wallColor)) {
+      if (!wall.roomId && AssetBank.skinId('wall', wall) && !AssetBank.drawBlock('wall',wall,base,.35,.7,wallColor)) {
         block(base,wall.x,.35,wall.z,wall.w,.7,wall.d,wallColor,0,wallKind);
       }
     }

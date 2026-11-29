@@ -548,10 +548,7 @@ function mesh(v, n) {
  * 다음에 읽을 함수: mesh
  * 주의: 위 목록은 본문에서 참조하는 함수 순서이며 조건문에 따라 일부는 호출되지 않습니다.
  */
-function boxMesh() {
-  const v = [],
-  n = [];
-  const faces = [[[1,
+const BOX_FACES = [[[1,
   0,
   0],
   [[1,
@@ -641,10 +638,18 @@ function boxMesh() {
   [1,
   1,
   - 1]]]];
-  for(const [norm, pts] of faces) for(const i of [0, 1, 2, 0, 2, 3]) {
-    v.push(... pts [i].map(x => x * .5));
+/** @param v {number[]} 정점 목록(추가됨). @param n {number[]} 법선 목록(추가됨). @param x {number} @param y {number} @param z {number} 상자 가운데.
+ * @param sx {number} @param sy {number} @param sz {number} 상자 크기. @returns {void} 회전 없는 상자 하나의 삼각형 36개 정점을 덧붙입니다. */
+function appendBox(v, n, x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1) {
+  for(const [norm, pts] of BOX_FACES) for(const i of [0, 1, 2, 0, 2, 3]) {
+    const p = pts [i];
+    v.push(x + p [0] * .5 * sx, y + p [1] * .5 * sy, z + p [2] * .5 * sz);
     n.push(... norm);
   }
+}
+function boxMesh() {
+  const v = [], n = [];
+  appendBox(v, n);
   return mesh(v, n);
 }
 /**
@@ -695,8 +700,12 @@ function block(parent, x, y, z, sx, sy, sz, color, ang = 0, earth = false) {
   draw(cube, mul(parent, mul(translate(x, y, z), mul(rz(ang), scale(sx, sy, sz)))), color, earth);
 }
 /** 매개변수 없음. @returns {void} 16:10 게임 화면이 놓이는 캔버스 영역으로 뷰포트를 맞춥니다. */
+/** 매개변수 없음. @returns {number[4]} 게임 화면이 놓이는 캔버스 영역 [x, y, 폭, 높이](WebGL 픽셀, 아래에서부터). */
+function viewportRect() {
+  return [Math.round(layout.x * layout.dpr), Math.round((innerHeight - layout.y - layout.h) * layout.dpr), Math.round(layout.w * layout.dpr), Math.round(layout.h * layout.dpr)];
+}
 function applyViewport() {
-  gl.viewport(Math.round(layout.x * layout.dpr), Math.round((innerHeight - layout.y - layout.h) * layout.dpr), Math.round(layout.w * layout.dpr), Math.round(layout.h * layout.dpr));
+  gl.viewport(...viewportRect());
 }
 /**
  * [읽기 9: 렌더링 기반 / 함수 번호 18] scene
@@ -710,8 +719,17 @@ function applyViewport() {
 function scene(clear = true) {
   gl.disable(gl.BLEND);
   gl.enable(gl.DEPTH_TEST);
-  gl.clearColor(...rgb(PageUI.worldBackground() || C.cream), 1);
+  const world = PageUI.worldBackground();
+  if(clear && ! world) {
+    // 메뉴 화면(16:10 고정)은 창 비율이 달라 남는 위아래·양옆 띠를 표지와 어울리는 짙은 색으로 칠하고, 화면 영역만 원래 바탕으로 지웁니다.
+    gl.clearColor(...rgb(GAME_CONFIG.camera.letterboxColor), 1);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.enable(gl.SCISSOR_TEST);
+    gl.scissor(...viewportRect());
+  }
+  gl.clearColor(...rgb(world || C.cream), 1);
   gl.clear(clear ? gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT : gl.DEPTH_BUFFER_BIT);
+  gl.disable(gl.SCISSOR_TEST);
   Lighting.useStudio();
   if(screen === 'play' || screen === 'arrival' || screen === 'monologue') {
     worldScene();

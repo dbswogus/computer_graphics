@@ -7,7 +7,7 @@ const GyroInput = (() => {
   function orientation(event) {
     if(!Number.isFinite(event.beta)||!Number.isFinite(event.gamma))return;
     latest={beta:event.beta,gamma:event.gamma};stamp=performance.now();
-    if(!neutral) {calibrate();if(message)message.textContent='센서 준비 완료. 편한 자세가 중립으로 저장되었습니다.';}
+    if(!neutral) {calibrate();tell('기울이기 준비 완료! 지금 잡은 자세가 기준이에요.');}
   }
 
   /** 매개변수 없음. @returns {boolean} 최신 센서 자세를 중립으로 지정. stale/no-data면 false. */
@@ -62,6 +62,12 @@ const GyroInput = (() => {
     return {x:filter.x,z:filter.z,direct:true};
   }
 
+  /** @param text {string} 안내. @returns {void} 조작 선택 창이 열려 있으면 창에, 아니면(표지 버튼으로 고름) 화면 알림으로 보여 줍니다. */
+  function tell(text) {if(message)message.textContent=text;if(dialog?.hidden&&typeof notify==='function'){notify(text,3);dirty=true;}}
+
+  /** 매개변수 없음. @returns {void} 키보드·조이스틱 조작으로 바꿉니다(센서 끔). */
+  function useManual() {requestId++;mode='manual';window.removeEventListener('deviceorientation',orientation);clearTimeout(timer);latest=neutral=null;if(dialog)dialog.hidden=true;clearInput();dirty=true;}
+
   /** 매개변수 없음. @returns {Promise<void>} 버튼 클릭 안에서 권한 요청. 거부/미지원 시 대화상자를 유지하며 대체 조작 안내. */
   async function enable() {
     const ticket=++requestId;
@@ -76,11 +82,12 @@ const GyroInput = (() => {
       window.removeEventListener('deviceorientation',orientation);
       latest=neutral=null;filter={x:0,z:0};mode='gyro';
       window.addEventListener('deviceorientation',orientation);
-      message.textContent='기기를 편한 자세로 잡고 기다려 주세요. 센서가 들어오면 중립을 맞춥니다.';
+      tell('기기를 편한 자세로 잡고 기다려 주세요. 센서가 들어오면 중립을 맞춥니다.');dirty=true;
       clearTimeout(timer);
-      timer=setTimeout(()=>{if(mode==='gyro'&&!latest){message.textContent='센서 값이 오지 않습니다. 기기 지원을 확인하거나 일반 조작을 선택하세요.';}},2500);
+      // 센서 값이 안 오면(PC 등) 안내하고, 표지에서 골랐을 때는 조이스틱으로 되돌립니다.
+      timer=setTimeout(()=>{if(mode==='gyro'&&!latest){const closed=dialog.hidden;tell('기울이기 센서를 찾지 못했어요. '+(closed?'조이스틱으로 할게요.':'기기 지원을 확인하거나 일반 조작을 선택하세요.'));if(closed)useManual();}},2500);
       document.getElementById('gyro-continue').hidden=false;
-    } catch(error) {mode='manual';window.removeEventListener('deviceorientation',orientation);clearTimeout(timer);latest=neutral=null;message.textContent=error.message;}
+    } catch(error) {mode='manual';window.removeEventListener('deviceorientation',orientation);clearTimeout(timer);latest=neutral=null;tell(dialog.hidden?'기울이기를 쓸 수 없어서 조이스틱으로 할게요. ('+error.message+')':error.message);dirty=true;}
   }
 
   /** 매개변수 없음. @returns {void} 입력을 비우고 시작 시/설정 창의 조작 방식 버튼에서 선택 창 표시. */
@@ -89,15 +96,11 @@ const GyroInput = (() => {
   /** 매개변수 없음. @returns {void} 시작 선택·재보정 버튼 구성. 권한 요청은 자동 실행하지 않음. */
   function initialize() {
     dialog=document.createElement('section');dialog.className='studio-dialog';dialog.id='control-dialog';
-    dialog.innerHTML='<div class="studio-card"><h2 id="control-title">어떻게 조작할까요?</h2><p id="difficulty-row"><b>난이도</b> <button id="difficulty-easy" data-level="easy">쉬움</button> <button id="difficulty-normal" data-level="normal">보통</button> <button id="difficulty-hard" data-level="hard">어려움</button></p><p id="control-hint">키보드/화면 조이스틱 또는 기기를 기울이는 모드를 선택하세요.</p><button id="choose-manual">키보드 · 조이스틱</button> <button id="choose-gyro">휴대폰 · 태블릿 기울이기</button><p id="gyro-message" role="status"></p><button id="gyro-continue" hidden>센서 모드로 계속</button></div>';
+    dialog.innerHTML='<div class="studio-card"><h2 id="control-title">어떻게 조작할까요?</h2><p id="control-hint">키보드/화면 조이스틱 또는 기기를 기울이는 모드를 선택하세요.</p><button id="choose-manual">키보드 · 조이스틱</button> <button id="choose-gyro">휴대폰 · 태블릿 기울이기</button><p id="gyro-message" role="status"></p><button id="gyro-continue" hidden>센서 모드로 계속</button></div>';
+    dialog.hidden=true;   // 시작할 때 띄우지 않음: 표지의 조이스틱/기울이기 버튼에서 고릅니다
     document.body.append(dialog);message=document.getElementById('gyro-message');message.textContent='';   // 처음에는 비워 둠. 기울이기 실패 때만 이유 표시
-    document.getElementById('choose-manual').onclick=()=>{requestId++;mode='manual';window.removeEventListener('deviceorientation',orientation);clearTimeout(timer);dialog.hidden=true;clearInput();};
+    document.getElementById('choose-manual').onclick=useManual;
     document.getElementById('choose-gyro').onclick=enable;
-    // 난이도: 고른 버튼을 진하게 표시합니다. 바꾸면 Difficulty가 맵을 다시 만듭니다(PlayerBootstrap.js·MapEditor.js).
-    const levelButtons=[['easy',document.getElementById('difficulty-easy')],['normal',document.getElementById('difficulty-normal')],['hard',document.getElementById('difficulty-hard')]].filter(([,b])=>b);
-    const showLevel=()=>{for(const [level,b] of levelButtons){const on=level===Difficulty.level;b.setAttribute('aria-pressed',String(on));b.style.cssText='min-width:96px;font-size:18px;padding:10px 20px;'+(on?'background:#c96f2d;color:#fff;border-color:#8d4718;font-weight:bold':'');}};
-    for(const [level,b] of levelButtons)b.onclick=()=>{Difficulty.set(level);showLevel();};
-    Difficulty.onChange(showLevel);showLevel();
     document.getElementById('gyro-continue').onclick=()=>{if(!latest){message.textContent='센서가 아직 준비되지 않았습니다. 일반 조작을 선택할 수 있습니다.';return;}calibrate();dialog.hidden=true;};
     SettingsMenu.initialize();
     const select=document.createElement('button');select.id='control-choose';select.textContent=UI_TEXT.controls_choose;select.onclick=()=>{SettingsMenu.close();choose();};
@@ -110,5 +113,5 @@ const GyroInput = (() => {
   /** 매개변수 없음. @returns {void} UI 편집에서 변경한 조작 메뉴 문구를 반영. 권한 오류 메시지는 덮어쓰지 않습니다. */
   function refreshLabels(){if(!dialog)return;SettingsMenu.refreshLabels();for(const [id,key]of [['control-title','controls_title'],['control-hint','controls_hint'],['choose-manual','controls_manual'],['choose-gyro','controls_gyro'],['gyro-continue','controls_continue'],['control-choose','controls_choose'],['control-calibrate','controls_calibrate']]){const node=document.getElementById(id);if(node)node.textContent=UI_TEXT[key];}}
 
-  return {refreshLabels,initialize,choose,enable,orientation,calibrate,project,sample,isActive:()=>mode==='gyro',isChoosing:()=>Boolean(dialog&&!dialog.hidden)||SettingsMenu.isOpen()};
+  return {refreshLabels,initialize,choose,enable,useManual,orientation,calibrate,project,sample,isActive:()=>mode==='gyro',isChoosing:()=>Boolean(dialog&&!dialog.hidden)||SettingsMenu.isOpen()};
 })();

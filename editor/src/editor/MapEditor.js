@@ -238,7 +238,7 @@ const MapEditor = (() => {
 
   /** @param st {object} 해제할 스테이지. @returns {void} 기존 지형의 GPU 버퍼 해제 후 surfaces를 비웁니다. 모델 공용 메시에는 영향 없음. */
   function releaseGeometry(st) {
-    for (const sf of st.surfaces || []) for (const m of [sf.floor, sf.walls, sf.pit, ...(sf.rims || []), ...(sf.pits || [])]) {
+    for (const sf of st.surfaces || []) for (const m of [sf.floor, sf.walls, sf.pit, sf.editorWallMesh, ...(sf.rims || []), ...(sf.pits || [])].filter(Boolean)) {
       deleteMesh(m);
     }
     st.surfaces = [];

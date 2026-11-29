@@ -34,7 +34,7 @@ const PlayerGame = (() => {
       const stages=compileStages();
       Difficulty.onChange(()=>{
         if(MapMaker.isPlaying())MapMaker.stop(false);   // 내 맵을 굴리던 중이면 먼저 원래 맵으로 되돌림
-        for(const st of STAGES)for(const sf of st.surfaces||[])for(const m of [sf.floor,sf.walls,sf.pit,...(sf.rims||[]),...(sf.pits||[])])deleteMesh(m);
+        for(const st of STAGES)for(const sf of st.surfaces||[])for(const m of [sf.floor,sf.walls,sf.pit,sf.editorWallMesh,...(sf.rims||[]),...(sf.pits||[])].filter(Boolean))deleteMesh(m);
         STAGES.splice(0,STAGES.length,...compileStages());buildStageGeometry();
         for(const st of STAGES)for(const sf of st.surfaces)sf.wallSegments.push(...st.editorWalls);
         // 맵 도중에 바꾸면 처음 화면으로 돌아갑니다(다른 맵이므로).

@@ -508,7 +508,23 @@ function drawTitle() {
   btnFillOff = false;
   UI_LAYOUT.btn.fillRound_01.radius = btnRadius;
   // (안내 문구 drawTitle_05 '길을 기울이고…'는 표지에서 뺐습니다.)
+  drawTitleChoices(INK, SOFT);
   TitleRoll.drawBubble(ctx, UI_TEXT.drawTitle_09);   // 옹기 머리 위 말풍선
+}
+/** @param INK {string} @param SOFT {string} 표지 글자색. @returns {void} 표지 왼쪽 아래 빈 자리에 난이도(쉬움·보통·어려움)·'내 맵 만들기' 한 줄과, 그 아래 조작 방식(조이스틱·기울이기) 한 줄을 그립니다.
+ * 고른 난이도는 강조(primary)로 표시합니다. 위치는 출발 버튼(UI_LAYOUT.drawTitle.btn_01) 가운데에 맞추고, UI 편집기에서 버튼별로 옮길 수 있습니다.
+ * '내 맵 만들기'는 배포 게임에만 있으므로(MapMaker.js) 편집기에서는 그리지 않습니다. */
+function drawTitleChoices(INK, SOFT) {
+  const L = UI_LAYOUT.drawTitle, center = L.btn_01.x + L.btn_01.width / 2, y = 742, h = 58, gap = 12, w = 108, maker = typeof MapMaker !== 'undefined' && MapMaker.isReady();
+  const makerWidth = 172, total = 3 * w + 2 * gap + (maker ? gap + makerWidth : 0), left = center - total / 2;
+  text('난이도', left + (3 * w + 2 * gap) / 2, y - 24, 20, SOFT, 600, 'center');
+  ['easy', 'normal', 'hard'].forEach((level, i) => btn('difficulty:' + level, left + i * (w + gap), y, w, h, Difficulty.levels [level], level === Difficulty.level));
+  if(maker) btn('maker', left + 3 * (w + gap), y, makerWidth, h, '내 맵 만들기');
+  // 조작 방식: 조이스틱(키보드 포함) / 기울이기(휴대폰·태블릿 센서). 지금 쓰는 쪽을 강조합니다.
+  const cy = y + h + 56, cw = 172, gyro = GyroInput.isActive();
+  text('조작', center, cy - 24, 20, SOFT, 600, 'center');
+  btn('control:manual', center - cw - gap / 2, cy, cw, h, '조이스틱', ! gyro);
+  btn('control:gyro', center + gap / 2, cy, cw, h, '기울이기', gyro);
 }
 /** @param box {{x:number,y:number,width:number,height:number,radius:number}} 도장 위치.
  * @returns {void} 그림 제목 옆에 찍는 낙관(빨간 네모 도장, '옹기/종기'). 장식이므로 편집 요소로 등록하지 않습니다. */
