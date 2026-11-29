@@ -142,7 +142,9 @@ const Lighting = (() => {
   function shadowTarget() {
     if (shadow !== undefined) return shadow;
     shadow = null;
-    const size = Math.min(GAME_CONFIG.lighting.shadow.size, gl.getParameter(gl.MAX_TEXTURE_SIZE));
+    // 휴대폰·태블릿(손가락 입력)은 그림자 해상도를 1024로 낮춥니다. 작은 화면이라 차이는 잘 안 보이고 훨씬 가볍습니다.
+    const touch = window.matchMedia?.('(pointer: coarse)').matches;
+    const size = Math.min(GAME_CONFIG.lighting.shadow.size, touch ? 1024 : Infinity, gl.getParameter(gl.MAX_TEXTURE_SIZE));
     const texture = depthTexture(size), buffer = gl.createFramebuffer();
     gl.bindFramebuffer(gl.FRAMEBUFFER, buffer);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, texture, 0);

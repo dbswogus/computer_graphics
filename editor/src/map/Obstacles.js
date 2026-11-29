@@ -20,7 +20,8 @@ const HALL_DISPLAY = {
   potSize : .78,
 // 진열한 옹기 크기(플레이 옹기는 0.66).
   // 가리면 안 되는 화면 영역 [왼쪽, 위, 오른쪽, 아래], UI 논리 좌표(1600×1000).
-  avoid : [[0, 0, 1600, 112], [60, 330, 410, 520], [40, 770, 380, 990], [1300, 540, 1600, 1000]]
+  // [붙는 모서리, 사각형]: 넓은 화면에서는 HUD가 모서리로 옮겨지고 커지므로 같이 옮겨 계산합니다(Camera.js hudRect).
+  avoid : [['topLeft', [0, 0, 1010, 112]], ['topRight', [1040, 0, 1600, 112]], ['topLeft', [60, 330, 410, 520]], ['bottomLeft', [40, 770, 380, 990]], ['bottomRight', [1300, 540, 1600, 1000]]]
 };
 const hallSlotCache = new WeakMap();
 /** @param st {object} 스테이지. @param view {Float32Array} 기울이지 않은 화면 뷰. @returns {number[][]} 진열대 자리 [x, z] 목록. 맵·뷰가 같으면 재사용. */
@@ -34,8 +35,11 @@ function hallSlots(st, view) {
       const [sx, sy] = projectToUI(view, x + dx, y, z + dz);
       l = Math.min(l, sx); r = Math.max(r, sx); t = Math.min(t, sy); d = Math.max(d, sy);
     }
-    if(l < 8 || r > W - 8 || t < 8 || d > H - 8) return false;
-    return ! HALL_DISPLAY.avoid.some(([al, at, ar, ad]) => l < ar && r > al && t < ad && d > at);
+    if(l < 8 - UI_SHIFT || r > W + UI_SHIFT - 8 || t < 8 || d > H - 8) return false;
+    return ! HALL_DISPLAY.avoid.some(([anchor, rect]) => {
+      const [al, at, ar, ad] = hudRect(anchor, rect);
+      return l < ar && r > al && t < ad && d > at;
+    });
   };
   // 위·아래 줄마다 빈자리를 찾고, 진열할 옹기 수만큼 두 줄에 고르게 나눠 놓습니다.
   const count = Math.max(1, Math.round(b.maxX - b.minX)), wanted = COLLECTION.length - 1;

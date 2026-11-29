@@ -20,17 +20,55 @@ let layout = {
  * 다음에 읽을 함수: round → clearInput
  * 주의: 위 목록은 본문에서 참조하는 함수 순서이며 조건문에 따라 일부는 호출되지 않습니다.
  */
+// 자동 화질: 느린 기기에서 프레임이 계속 밀리면 화면 픽셀 밀도를 단계적으로 낮춥니다(main.js adaptQuality).
+let renderScale = 1;
+/* 기기 화면 맞춤: 게임 중(play·arrival)에 화면이 16:10보다 넓으면(폰 가로) 논리 화면 폭 VW를 넓혀 빈 띠 없이 꽉 채웁니다.
+ * UI는 1600×1000 디자인 그대로 가운데(UI_SHIFT만큼 민 자리)에 그리고, 기록·맵 표시·조이스틱 같은 HUD만
+ * 화면 모서리에 붙이고 작은 화면에서는 HUD_SCALE배로 키웁니다. 메뉴 화면은 지금처럼 16:10 그대로입니다. */
+let VW = W, UI_SHIFT = 0, HUD_SCALE = 1;
+// 넓은 화면에서 오른쪽 위 HUD(맵 표시)를 톱니(설정) 버튼만큼 안쪽으로 더 미는 값, O/X 문제 띠를 맵 표시 아래로 내리는 값.
+let HUD_TOP_RIGHT_PAD = 0, QUIZ_DROP = 0;
+// HUD 묶음이 붙는 모서리 [디자인 X, 디자인 Y, 밀리는 방향(-1 왼쪽, 1 오른쪽)].
+const HUD_ANCHORS = { topLeft : [0, 0, - 1], bottomLeft : [0, H, - 1], topRight : [W, 0, 1], bottomRight : [W, H, 1] };
+/** 매개변수 없음. @returns {boolean} 지금 화면이 넓은 화면 맞춤을 쓰는지(게임 중). */
+function wideScreen() { return screen === 'play' || screen === 'arrival'; }
+/** @param anchor {string} HUD_ANCHORS 이름. @param x {number} @param y {number} HUD 디자인 좌표. @returns {number[2]} 실제로 그려지는 UI 좌표. */
+function hudToScreen(anchor, x, y) {
+  const [ax, ay, side] = HUD_ANCHORS [anchor], pad = anchor === 'topRight' ? HUD_TOP_RIGHT_PAD : 0;
+  return [ax + side * (UI_SHIFT - pad) + (x - ax) * HUD_SCALE, ay + (y - ay) * HUD_SCALE];
+}
+/** @param anchor {string} @param x {number} @param y {number} 포인터의 UI 좌표. @returns {number[2]} HUD 디자인 좌표(hudToScreen의 반대). */
+function hudPoint(anchor, x, y) {
+  const [ax, ay, side] = HUD_ANCHORS [anchor], pad = anchor === 'topRight' ? HUD_TOP_RIGHT_PAD : 0;
+  return [ax + (x - ax - side * (UI_SHIFT - pad)) / HUD_SCALE, ay + (y - ay) / HUD_SCALE];
+}
+/** @param anchor {string} @param rect {number[4]} [왼, 위, 오른, 아래] 디자인 좌표. @returns {number[4]} 실제 UI 좌표의 사각형. */
+function hudRect(anchor, [l, t, r, b]) {
+  const [x0, y0] = hudToScreen(anchor, l, t), [x1, y1] = hudToScreen(anchor, r, b);
+  return [x0, y0, x1, y1];
+}
 function resize() {
-  const dpr = Math.min(window.devicePixelRatio || 1, GAME_CONFIG.camera.maxPixelRatio),
+  const dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, GAME_CONFIG.camera.maxPixelRatio) * renderScale),
   vw = innerWidth,
   vh = innerHeight,
-  ratio = Math.min(vw / W, vh / H);
+  wide = wideScreen(), fit = GAME_CONFIG.camera.screenFit;
+  VW = wide ? Math.round(clamp(H * vw / vh, W, H * fit.maxAspect)) : W;
+  UI_SHIFT = (VW - W) / 2;
+  const ratio = Math.min(vw / VW, vh / H);
+  // 화면에 실제로 보이는 크기(CSS 픽셀/논리 픽셀)가 작으면 HUD를 키웁니다.
+  HUD_SCALE = wide && vw >= vh ? clamp(fit.readableScale / ratio, 1, fit.maxHudScale) : 1;
+  // 톱니 버튼(화면 오른쪽 위 약 48 CSS 픽셀)과 맵 표시(디자인 오른쪽 여백 55)가 겹치지 않게 합니다.
+  HUD_TOP_RIGHT_PAD = wide ? Math.max(0, 48 / ratio - 55 * HUD_SCALE) : 0;
+  // 맵 표시 아래(디자인 89)가 커진 만큼 O/X 문제 띠(디자인 112부터)를 내립니다.
+  QUIZ_DROP = wide ? Math.max(0, 89 * HUD_SCALE + 10 - 112) : 0;
+  if(ui.width !== VW) ui.width = VW;
   layout = {
-    x :(vw - W * ratio) / 2,
+    x :(vw - VW * ratio) / 2,
     y :(vh - H * ratio) / 2,
-    w : W * ratio,
+    w : VW * ratio,
     h : H * ratio,
-    dpr
+    dpr,
+    wide
   }
   ;
   canvas.style.width = vw + 'px';
@@ -47,8 +85,8 @@ function resize() {
 function cameraView(size, cx, cz, offsetY = 0) {
   const camera = GAME_CONFIG.camera,
   view = mul(translate(0, offsetY, 0), mul(rx(camera.topDownAngle), translate(- cx, 0, - cz)));
-  if(camera.mode !== 'perspective') return mul(ortho(- size * W / H, size * W / H, - size, size, - 55, 55), view);
-  const projection = perspective(camera.fieldOfViewDegrees * Math.PI / 180, W / H, Math.max(1, size - 25), size + 45);
+  if(camera.mode !== 'perspective') return mul(ortho(- size * VW / H, size * VW / H, - size, size, - 55, 55), view);
+  const projection = perspective(camera.fieldOfViewDegrees * Math.PI / 180, VW / H, Math.max(1, size - 25), size + 45);
   return mul(projection, mul(translate(0, 0, - size), view));
 }
 /** @param m {Float32Array} 변환 행렬. @param x {number} @param y {number} @param z {number} 점.
@@ -60,7 +98,8 @@ function projectPoint(m, x, y, z) {
 /** @returns {number[2]} 월드 점의 UI 논리 좌표(1600×1000). 매개변수는 projectPoint와 같습니다. */
 function projectToUI(m, x, y, z) {
   const [nx, ny] = projectPoint(m, x, y, z);
-  return [nx * .5 * W + W / 2, H / 2 - ny * .5 * H];
+  // 넓은 화면에서는 가운데 1600 디자인 영역 기준이라 왼쪽 띠는 음수, 오른쪽 띠는 1600보다 큽니다.
+  return [nx * .5 * VW + VW / 2 - UI_SHIFT, H / 2 - ny * .5 * H];
 }
 /** @param view {Float32Array} 뷰·투영. @param b {object} 맵 경계. @param tiltX {number} @param tiltY {number} 맵 기울기, 라디안.
  * @returns {number[4]} 화면에서 맵이 차지하는 [왼쪽,오른쪽,아래,위]. */
@@ -96,17 +135,20 @@ function arrivalView(st, amount) {
 /** @param st {object} 스테이지. @returns {Float32Array} 평평할 때 safeArea에 꽉 차고, 최대로 기울여도 화면 밖으로 나가지 않는 뷰.
  * 맵과 카메라 설정이 그대로면 계산 결과를 재사용합니다. */
 function fittedView(st) {
-  const camera = GAME_CONFIG.camera, b = st.bounds, key = JSON.stringify(camera), cached = fittedViews.get(b);
+  const camera = GAME_CONFIG.camera, b = st.bounds, key = JSON.stringify(camera) + VW + '/' + HUD_SCALE, cached = fittedViews.get(b);
   if(cached?.key === key) {
     worldEye = cached.eye;
     fittedInfo = cached.info;
     return cached.view;
   }
   const area = camera.safeArea,
-  left = area.left / W * 2 - 1,
-  right = 1 - area.right / W * 2,
-  top = 1 - (st.quiz ? area.quizTop : area.top) / H * 2,
-  bottom = area.bottom / H * 2 - 1;
+  // 여백은 화면 모서리에 붙은 HUD 크기만큼(HUD_SCALE배) 둡니다.
+  // 넓은 화면(VW > 1600)에서는 HUD가 양옆 기둥에 있으므로 옆 여백을 넓히고 아래 여백을 줄입니다.
+  sides = VW > W,
+  left = (sides ? area.wideLeft : area.left) * HUD_SCALE / VW * 2 - 1,
+  right = 1 - (sides ? area.wideRight : area.right) * HUD_SCALE / VW * 2,
+  top = 1 - (st.quiz ? area.quizTop + QUIZ_DROP : area.top * HUD_SCALE) / H * 2,
+  bottom = (sides ? area.wideBottom : area.bottom * HUD_SCALE) / H * 2 - 1;
   const cx = (b.minX + b.maxX) / 2, cz = (b.minZ + b.maxZ) / 2;
   // 크기 후보에 대해 평평한 맵을 안전 영역 가운데로 옮긴 뷰와 적합 여부를 구합니다.
   const attempt = size => {
@@ -152,5 +194,5 @@ function getWorldViewProjection() {
     return cameraView(size, 0, 0, camera.verticalOffset);
   }
   worldEye = cameraEye(0, 0, 0);
-  return mul(ortho(- 15 / GAME_CONFIG.camera.zoom, 15 / GAME_CONFIG.camera.zoom, - 9.375 / GAME_CONFIG.camera.zoom, 9.375 / GAME_CONFIG.camera.zoom, - 55, 55), mul(translate(0, GAME_CONFIG.camera.verticalOffset, 0), rx(GAME_CONFIG.camera.topDownAngle)));
+  return mul(ortho(- 15 * VW / W / GAME_CONFIG.camera.zoom, 15 * VW / W / GAME_CONFIG.camera.zoom, - 9.375 / GAME_CONFIG.camera.zoom, 9.375 / GAME_CONFIG.camera.zoom, - 55, 55), mul(translate(0, GAME_CONFIG.camera.verticalOffset, 0), rx(GAME_CONFIG.camera.topDownAngle)));
 }

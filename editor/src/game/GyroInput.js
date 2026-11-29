@@ -20,21 +20,25 @@ const GyroInput = (() => {
    * @param angle {number} 화면 회전(도). @returns {{x:number,z:number}} 현재 화면 방향에 맞춘 기울기 명령. */
   function project(beta,gamma,angle) {
     const a=angle*Math.PI/180;
-    return {x:-(gamma*Math.cos(a)+beta*Math.sin(a))/20,z:(beta*Math.cos(a)-gamma*Math.sin(a))/20};
+    const full=GAME_CONFIG.input.gyroFullTiltDegrees;
+    return {x:-(gamma*Math.cos(a)+beta*Math.sin(a))/full,z:(beta*Math.cos(a)-gamma*Math.sin(a))/full};
   }
 
-  /** 매개변수 없음. @returns {{x:number,z:number}|null} 센서 모드가 아니면 null. 중립/백그라운드/오래된 값은 0. 단위 원으로 제한. */
+  /** 매개변수 없음. @returns {{x:number,z:number,direct:true}|null} 센서 모드가 아니면 null. 중립/백그라운드/오래된 값은 0. 단위 원으로 제한.
+   * direct: 조이스틱처럼 '기울이는 속도'가 아니라 '판의 기울기' 자체입니다. 기기를 바로 세우면 판도 바로 섭니다(Physics.js). */
   function sample() {
     if(mode!=='gyro')return null;
-    if(!latest||!neutral||document.hidden||performance.now()-stamp>1500)return {x:0,z:0};
+    if(!latest||!neutral||document.hidden||performance.now()-stamp>1500)return {x:0,z:0,direct:true};
     const angle=window.screen?.orientation?.angle ?? window.orientation ?? 0;
     const delta=value=>((value+540)%360)-180;
     const raw=project(delta(latest.beta-neutral.beta),delta(latest.gamma-neutral.gamma),angle);
-    const length=Math.max(1,Math.hypot(raw.x,raw.z));
+    // 손떨림 범위는 0으로, 그 바깥은 0부터 다시 부드럽게 커지게 합니다(최대 1).
+    const dead=GAME_CONFIG.input.gyroDeadZoneDegrees/GAME_CONFIG.input.gyroFullTiltDegrees, size=Math.hypot(raw.x,raw.z);
+    const scale=size<=dead?0:Math.min(1,(size-dead)/(1-dead))/size;
     // 필터는 센서 이벤트 빈도와 무관하게 고정 물리 시간 간격으로 적용.
     const alpha=1-Math.exp(-12*GAME_CONFIG.physics.fixedStep);
-    filter.x+=(raw.x/length-filter.x)*alpha;filter.z+=(raw.z/length-filter.z)*alpha;
-    return {x:Math.abs(filter.x)<0.025?0:filter.x,z:Math.abs(filter.z)<0.025?0:filter.z};
+    filter.x+=(raw.x*scale-filter.x)*alpha;filter.z+=(raw.z*scale-filter.z)*alpha;
+    return {x:filter.x,z:filter.z,direct:true};
   }
 
   /** 매개변수 없음. @returns {Promise<void>} 버튼 클릭 안에서 권한 요청. 거부/미지원 시 대화상자를 유지하며 대체 조작 안내. */

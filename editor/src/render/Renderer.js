@@ -15,6 +15,13 @@ if(! gl) {
   if(notice) notice.style.display = 'block';
   throw new Error('WebGL 2를 사용할 수 없습니다.');
 }
+// 최적화: 이미 쓰는 셰이더·메시를 또 고르는 호출은 건너뜁니다(한 프레임에 수백 번 그리므로 휴대폰에서 차이가 큼).
+{
+  const useProgram = gl.useProgram.bind(gl), bindVertexArray = gl.bindVertexArray.bind(gl);
+  let program, vao;
+  gl.useProgram = p => { if(p !== program) { program = p; useProgram(p); } };
+  gl.bindVertexArray = v => { if(v !== vao) { vao = v; bindVertexArray(v); } };
+}
 const W = GAME_CONFIG.ui.logicalWidth,
 H = GAME_CONFIG.ui.logicalHeight,
 TAU = Math.PI * 2,
@@ -61,11 +68,17 @@ function mix(a, b, t) {
  * 다음에 읽을 함수: 이 함수 본문으로 완료. 호출부에서 다음 처리를 진행합니다.
  * 주의: 위 목록은 본문에서 참조하는 함수 순서이며 조건문에 따라 일부는 호출되지 않습니다.
  */
+// 최적화: 같은 색 글자를 매번 다시 해석하지 않도록 결과를 기억합니다(돌려받은 배열은 고치지 마세요).
+const rgbCache = new Map();
 function rgb(h) {
+  const hit = rgbCache.get(h);
+  if(hit) return hit;
   const c = [parseInt(h.slice(1, 3), 16) / 255,
   parseInt(h.slice(3, 5), 16) / 255,
   parseInt(h.slice(5, 7), 16) / 255];
-  return WARM_TONE ? warmTone(h, c) : c;
+  const result = WARM_TONE ? warmTone(h, c) : c;
+  rgbCache.set(h, result);
+  return result;
 }
 /* 갈색 톤 통일: 3D 맵의 초록·청록·회녹색(색상각 65°~215°)을 같은 밝기의 갈색 계열로 바꿉니다.
  * 빨강·주황·갈색 옹기와 무채색은 그대로 둡니다. 원래 색으로 되돌리려면 WARM_TONE = false. */
@@ -751,10 +764,18 @@ function scene(clear = true) {
  * 다음에 읽을 함수: round → scene → drawUI → drawMonologuePortrait
  * 주의: 위 목록은 본문에서 참조하는 함수 순서이며 조건문에 따라 일부는 호출되지 않습니다.
  */
+let lastUIDraw = 0;
 function render() {
+  // 게임 화면과 메뉴 화면은 화면 맞춤이 달라서(Camera.js wideScreen) 화면이 바뀌면 다시 맞춥니다.
+  if(wideScreen() !== layout.wide) resize();
   applyViewport();
   scene();
-  if(dirty) drawUI();
+  // 최적화: 게임 중에는 UI(기록·기울기 다이얼)를 초당 30번까지만 다시 그려 올립니다. 1600×1000 그림 올리기가 휴대폰에서 무겁습니다.
+  const now = performance.now();
+  if(dirty && (screen !== 'play' || now - lastUIDraw >= 30)) {
+    lastUIDraw = now;
+    drawUI();
+  }
   gl.disable(gl.DEPTH_TEST);
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);

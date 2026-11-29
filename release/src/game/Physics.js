@@ -249,7 +249,13 @@ function tick(dt) {
   const profile = OnggiPhysics.current();
   const st = STAGES [stage],
   turn = input();
-  if(Math.hypot(turn.x, turn.z) > .001) {
+  if(turn.direct) {
+    // 기울이기 모드: 기기 각도가 곧 판의 목표 기울기. 기기를 바로 세우면 판도 수평으로 돌아옵니다.
+    const follow = 1 - Math.exp(- GAME_CONFIG.input.gyroFollowRate * dt);
+    angle += (turn.x * STICK_LIMIT - angle) * follow;
+    tiltZ += (turn.z * STICK_LIMIT - tiltZ) * follow;
+  }
+  else if(Math.hypot(turn.x, turn.z) > .001) {
     angle += turn.x * GAME_CONFIG.physics.tiltSpeedDegrees * Math.PI / 180 * dt;
     tiltZ += turn.z * GAME_CONFIG.physics.tiltSpeedDegrees * Math.PI / 180 * dt;
   }

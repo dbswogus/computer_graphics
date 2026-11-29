@@ -93,7 +93,7 @@ function clearInput() {
 function pointerPosition(e) {
   const r = canvas.getBoundingClientRect();
   return {
-    x :(e.clientX - r.left - layout.x) / layout.w * W,
+    x :(e.clientX - r.left - layout.x) / layout.w * VW - UI_SHIFT,
     y :(e.clientY - r.top - layout.y) / layout.h * H
   }
   ;
@@ -108,9 +108,10 @@ function pointerPosition(e) {
  * 주의: 위 목록은 본문에서 참조하는 함수 순서이며 조건문에 따라 일부는 호출되지 않습니다.
  */
 function updateStick(e) {
-  const p = pointerPosition(e),
-  x =(p.x - stick.cx) / stick.r,
-  y =(p.y - stick.cy) / stick.r,
+  // 조이스틱은 오른쪽 아래 모서리 HUD에 그려지므로 그 좌표로 바꿔 계산합니다(Camera.js hudPoint).
+  const p = pointerPosition(e), [hx, hy] = hudPoint('bottomRight', p.x, p.y),
+  x =(hx - stick.cx) / stick.r,
+  y =(hy - stick.cy) / stick.r,
   n = Math.max(1, Math.hypot(x, y));
   stick.x = x / n;
   stick.y = y / n;
@@ -127,7 +128,7 @@ function updateStick(e) {
  */
 function hit(e) {
   const r = canvas.getBoundingClientRect(),
-  x =(e.clientX - r.left - layout.x) / layout.w * W,
+  x =(e.clientX - r.left - layout.x) / layout.w * VW - UI_SHIFT,
   y =(e.clientY - r.top - layout.y) / layout.h * H;
   return buttons.findLast(b => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h);
 }
@@ -147,7 +148,7 @@ function onPointerDown(e) {
   }
   );
   const p = pointerPosition(e);
-  if(screen === 'play' && ! falling && ! done && stick.id === null && Math.hypot(p.x - stick.cx, p.y - stick.cy) <= GAME_CONFIG.input.joystickHitRadius) {
+  if(screen === 'play' && ! falling && ! done && stick.id === null && Math.hypot(hudPoint('bottomRight', p.x, p.y) [0] - stick.cx, hudPoint('bottomRight', p.x, p.y) [1] - stick.cy) <= GAME_CONFIG.input.joystickHitRadius) {
     stick.id = e.pointerId;
     canvas.setPointerCapture(e.pointerId);
     updateStick(e);

@@ -786,9 +786,15 @@ function drawJoystick() {
  * 주의: 위 목록은 본문에서 참조하는 함수 순서이며 조건문에 따라 일부는 호출되지 않습니다.
  */
 function drawPlay() {
+  // 왼쪽 아래 HUD: 기록 상자와 실패 횟수.
+  hudGroup('bottomLeft', () => {
   drawPlayRecord();
+  text(UI_TEXT.drawPlay_01 + failures + UI_TEXT.drawPlay_02 +(checkpoint.index >= 0 ? UI_TEXT.drawPlay_03 : UI_TEXT.drawPlay_04), UI_LAYOUT.drawPlay.text_02.x, UI_LAYOUT.drawPlay.text_02.y, UI_LAYOUT.drawPlay.text_02.fontSize, isPixel() ? PIX.onDark : C.muted, 500, 'left');   // 기록 상자 바로 아래
+  });
   const quiz = STAGES[stage]?.quiz;
   if (quiz) {
+    ctx.save();
+    ctx.translate(0, QUIZ_DROP);   // 넓은 화면에서 커진 맵 표시 아래로 내림(Camera.js)
     fillRound(190, 112, 1220, 100, C.paper, 18);   // 알림 바(위쪽) 아래로 내림
     ctx.save();
     ctx.font = '700 30px sans-serif';
@@ -796,16 +802,20 @@ function drawPlay() {
     ctx.restore();
     text(quiz.question, 800, 148, size, C.ink, 700, 'center');
     text('O 또는 X 방 중앙의 표시를 밟으세요', 800, 185, 22, C.green, 600, 'center');
+    ctx.restore();
   }
   // 맵 표시는 최대 4칸. 맵이 더 많으면 현재 맵이 보이도록 창을 옮깁니다.
   const shownStages = Math.min(STAGES.length, 4), firstStage = Math.max(0, Math.min(stage - 1, STAGES.length - shownStages));
+  // 오른쪽 위 HUD: 맵 표시.
+  hudGroup('topRight', () => {
   for(let i = firstStage; i < firstStage + shownStages; i ++) {
     const x = 1065 + (i - firstStage) * 120;
     fillRound(x, UI_LAYOUT.drawPlay.fillRound_01.y, UI_LAYOUT.drawPlay.fillRound_01.width, UI_LAYOUT.drawPlay.fillRound_01.height, i === stage ? C.green : isPixel() ? PIX.paper : '#e7e9dc', UI_LAYOUT.drawPlay.fillRound_01.radius);
     text((i < stage ? '✓ ' : '') + STAGES [i].name, x + 56, UI_LAYOUT.drawPlay.text_01.y, UI_LAYOUT.drawPlay.text_01.fontSize, i === stage ? '#fff' : C.muted, 700, 'center');
   }
-  text(UI_TEXT.drawPlay_01 + failures + UI_TEXT.drawPlay_02 +(checkpoint.index >= 0 ? UI_TEXT.drawPlay_03 : UI_TEXT.drawPlay_04), UI_LAYOUT.drawPlay.text_02.x, UI_LAYOUT.drawPlay.text_02.y, UI_LAYOUT.drawPlay.text_02.fontSize, isPixel() ? PIX.onDark : C.muted, 500, 'left');   // 기록 상자 바로 아래
-  if(toastTime > 0) {
+  });
+  // 왼쪽 위 HUD: 알림.
+  if(toastTime > 0) hudGroup('topLeft', () => {
     if(isPixel()) {   // 픽셀 말풍선: 화면 왼쪽 빈 곳, 벽 너머 옹기가 말하는 것처럼 꼬리가 왼쪽 끝을 가리킴
       const size = UI_LAYOUT.drawPlay.text_03.fontSize, scale = StudioUI.settings.fontScale, lh = size * scale * 1.3;
       ctx.font = pixelFont(size * scale);
@@ -818,7 +828,9 @@ function drawPlay() {
       fillRound(UI_LAYOUT.drawPlay.fillRound_02.x, UI_LAYOUT.drawPlay.fillRound_02.y, UI_LAYOUT.drawPlay.fillRound_02.width, UI_LAYOUT.drawPlay.fillRound_02.height, C.paper, UI_LAYOUT.drawPlay.fillRound_02.radius);
       text(toast, UI_LAYOUT.drawPlay.text_03.x, UI_LAYOUT.drawPlay.text_03.y, UI_LAYOUT.drawPlay.text_03.fontSize, falling ? C.orange : C.green, 700, 'center');
     }
-  }
+  });
+  // 오른쪽 아래 HUD: 조이스틱과 기울기 다이얼.
+  hudGroup('bottomRight', () => {
   drawJoystick();
   const tiltX = UI_LAYOUT.drawPlay.text_04.x, tiltY = UI_LAYOUT.drawPlay.text_04.y - 89;   // 기울기 다이얼 중심: "기울기" 글자 바로 위(글자를 옮기면 같이 움직임)
   if(isPixel()) {   // 기울기 표시: 작은 픽셀 다이얼 + 주황 점
@@ -838,6 +850,7 @@ function drawPlay() {
     ctx.fill();
   }
   text(UI_TEXT.drawPlay_05 + Math.round(Math.hypot(angle, tiltZ) * 180 / Math.PI) + '°', UI_LAYOUT.drawPlay.text_04.x, UI_LAYOUT.drawPlay.text_04.y, UI_LAYOUT.drawPlay.text_04.fontSize, isPixel() ? PIX.onDark : C.green, 700, 'center');
+  });
   if(done) {
     fillRound(UI_LAYOUT.drawPlay.fillRound_03.x, UI_LAYOUT.drawPlay.fillRound_03.y, UI_LAYOUT.drawPlay.fillRound_03.width, UI_LAYOUT.drawPlay.fillRound_03.height, C.paper, UI_LAYOUT.drawPlay.fillRound_03.radius);
     text(stage === STAGES.length - 1 ? UI_TEXT.drawPlay_06 : UI_TEXT.drawPlay_07, UI_LAYOUT.drawPlay.text_05.x, UI_LAYOUT.drawPlay.text_05.y, UI_LAYOUT.drawPlay.text_05.fontSize, C.green, 800, 'center');
@@ -995,7 +1008,7 @@ function drawHomeLabel() {
   ctx.font = isPixel() ? pixelFont(size * StudioUI.settings.fontScale) : `700 ${size * StudioUI.settings.fontScale}px ${GAME_CONFIG.ui.fontFamily}`;
   const width = Math.max(box.width, ctx.measureText(label).width + 36);
   ctx.restore();
-  const margin = 20, left = Math.max(margin, Math.min(W - margin - width, sx - width / 2));
+  const margin = 20, left = Math.max(margin - UI_SHIFT, Math.min(W + UI_SHIFT - margin - width, sx - width / 2));
   fillRound(left, sy - 75, width, box.height, C.paper, box.radius);
   text(label, left + width / 2, sy - 51, size, C.green, 700, 'center');
   line(sx, sy - 24, sx, sy - 7, isPixel() ? PIX.outer : '#789068', UI_LAYOUT.drawHomeLabel.line_01.lineWidth);
@@ -1009,8 +1022,22 @@ function drawHomeLabel() {
  * 다음에 읽을 함수: drawTitle → drawSelect → drawGuide → drawStory → drawMonologue → drawPlay → drawHomeLabel → drawArrival → drawFinish → fillRound → text
  * 주의: 위 목록은 본문에서 참조하는 함수 순서이며 조건문에 따라 일부는 호출되지 않습니다.
  */
+/** @param anchor {string} HUD_ANCHORS 이름(Camera.js). @param draw {function} 그리기. @returns {void}
+ * 게임 중 넓은 화면에서 HUD 묶음을 화면 모서리로 옮기고 HUD_SCALE배로 키워 그립니다. 메뉴·미리보기에서는 그대로 그립니다. */
+function hudGroup(anchor, draw) {
+  const [ax, ay] = HUD_ANCHORS [anchor], [ox, oy] = hudToScreen(anchor, ax, ay);
+  ctx.save();
+  ctx.translate(ox, oy);
+  ctx.scale(HUD_SCALE, HUD_SCALE);
+  ctx.translate(- ax, - ay);
+  draw();
+  ctx.restore();
+}
 function drawUI(preview = false) {
-  ctx.clearRect(0, 0, W, H);
+  // 넓은 화면(게임 중 폰 가로)에서는 캔버스 폭이 VW라 전부 지우고, 1600 디자인 영역을 가운데로 옮겨 그립니다.
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, ui.width, H);
+  ctx.setTransform(1, 0, 0, 1, UI_SHIFT, 0);
   buttons = [];
   PageUI.begin(preview);
   if(PIXEL_BG_SCREENS.has(screen)) { PageBackground.draw(); drawWindow(); }   // 어둡게 덮은 전시실 위에 메뉴 창
@@ -1039,6 +1066,7 @@ function drawUI(preview = false) {
   gl.activeTexture(gl.TEXTURE0);
   gl.bindTexture(gl.TEXTURE_2D, tex);
   gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, ui);
   dirty = false;
 }
