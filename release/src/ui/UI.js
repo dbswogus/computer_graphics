@@ -771,7 +771,8 @@ function drawMonologue() {
   let remaining = Math.floor(dialogueTime * GAME_CONFIG.ui.dialogueCharactersPerSecond + 1e-6);
   const lines = STAGE_MONOLOGUES [stage] [dialoguePage];
   for(let i = 0; i < lines.length; i ++) {
-    const chars = Array.from(lines [i]);
+    // 고른 언어로 먼저 바꾼 뒤 한 글자씩 씁니다. (한국어를 쓰다가 다 쓴 뒤에야 번역되면 1초쯤 한국어가 보이는 문제)
+    const chars = Array.from(I18N.t(lines [i]));
     text(chars.slice(0, Math.max(0, remaining)).join(''), UI_LAYOUT.drawMonologue.text_04.x, (UI_LAYOUT.drawMonologue.text_04.y ?? 791) + i * 43, UI_LAYOUT.drawMonologue.text_04.fontSize, '#fff9e9', 500);
     remaining -= chars.length;
   }

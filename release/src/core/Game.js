@@ -57,7 +57,8 @@ py = 0;
  * 주의: 위 목록은 본문에서 참조하는 함수 순서이며 조건문에 따라 일부는 호출되지 않습니다.
  */
 function dialogueLength() {
-  return (STAGE_MONOLOGUES [stage]?.[dialoguePage] || []).reduce((n, line) => n + Array.from(line).length, 0);
+  // 화면에 실제로 쓰는(번역된) 문장 길이로 셉니다(UI.js drawMonologue와 같게).
+  return (STAGE_MONOLOGUES [stage]?.[dialoguePage] || []).reduce((n, line) => n + Array.from(typeof I18N !== 'undefined' ? I18N.t(line) : line).length, 0);
 }
 /**
  * [읽기 7: 상태 전환 / 함수 번호 30] advanceDialogue
