@@ -314,13 +314,15 @@ function worldObjects(root, st, shadowed) {
       }
       block(base, sf.route [0] [0], - .23, sf.route [0] [1], 1.9, .13, 1.9, '#82979c');
     }
-    if(!AssetBank.drawFloor(sf.floor,base,st.color))draw(sf.floor, base, st.color,sf.editorStage);
-    AssetBank.drawFloorSkins(sf,base,st.color);
+    // 맵 꾸미기: 편집기 맵은 테마(공방·가마 앞·박물관 복도·전시실)의 바닥·벽 재질을 씁니다. Obstacles.js의 MAP_THEMES
+    const theme = sf.editorStage ? mapTheme(st) : null, floorColor = theme ? theme.floor [0] : st.color, wallColor = theme ? theme.walls [0] : '#a47448', wallKind = theme ? theme.walls [1] : MATERIAL.earth;
+    if(!AssetBank.drawFloor(sf.floor,base,floorColor))draw(sf.floor, base, floorColor, theme ? theme.floor [1] : 0);
+    AssetBank.drawFloorSkins(sf,base,floorColor);
     draw(sf.pit, base, '#8a5c3c', MATERIAL.pit, undefined, { origin : [0, sf.height || 0, 0] });
-    draw(sf.walls, base, sf.editorStage ? '#a47448' : '#e6d5ad', sf.editorStage);
+    draw(sf.walls, base, theme ? wallColor : '#e6d5ad', theme ? wallKind : 0);
     for (const wall of sf.editorWalls || []) {
-      if (!wall.roomId && !AssetBank.drawBlock('wall',wall,base,.35,.7,'#a47448')) {
-        block(base,wall.x,.35,wall.z,wall.w,.7,wall.d,'#a47448',0,true);
+      if (!wall.roomId && !AssetBank.drawBlock('wall',wall,base,.35,.7,wallColor)) {
+        block(base,wall.x,.35,wall.z,wall.w,.7,wall.d,wallColor,0,wallKind);
       }
     }
     for(let j = 1; !sf.editorStage && j < sf.route.length; j ++) {
@@ -370,6 +372,7 @@ function worldObjects(root, st, shadowed) {
   }
   AssetBank.drawWorld(root, st);
   mapScenery(root);
+  drawHallDisplay(st);
   const last = st.surfaces.at(- 1),
   goalRoot = mul(root, translate(0, last.height, 0)),
   g = st.route.at(- 1);
@@ -383,10 +386,11 @@ function worldObjects(root, st, shadowed) {
       const roomRoot = collapsing ? mul(goalRoot,translate(0,-fallTime*fallTime*12,0)) : goalRoot;
       if (marker.room) {
         const seam = GAME_CONFIG.map.gridStep;
-        block(roomRoot,x,-.19,z,w+seam,.4,d+seam,st.color,0,true);
+        const theme = mapTheme(st);
+        block(roomRoot,x,-.19,z,w+seam,.4,d+seam,theme.floor [0],0,theme.floor [1]);
         for (const wall of st.editorWalls.filter(w=>w.roomId===marker.id)) {
-          if (!AssetBank.drawBlock('wall',wall,roomRoot,.38,.76,'#a47448')) {
-            block(roomRoot,wall.x,.38,wall.z,wall.w,.76,wall.d,'#a47448',0,true);
+          if (!AssetBank.drawBlock('wall',wall,roomRoot,.38,.76,theme.walls [0])) {
+            block(roomRoot,wall.x,.38,wall.z,wall.w,.76,wall.d,theme.walls [0],0,theme.walls [1]);
           }
         }
       }
@@ -424,7 +428,7 @@ function worldObjects(root, st, shadowed) {
         draw(lids, mul(silhouette, mul(translate(0, info.lidY, 0), scale(info.lidSize, 1, info.lidSize))), '#466744');
       }
       if(screen === 'arrival') {
-        const q = arrival.t / arrival.duration;
+        const q = Math.min(1, arrival.t / arrival.duration);
         block(goalRoot, g [0], .2 * q, g [1], 1.55, .4 * q + .01, 1.55, '#b7bba3');
       }
     }

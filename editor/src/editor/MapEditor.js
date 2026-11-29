@@ -192,6 +192,8 @@ const MapEditor = (() => {
     undoButton.disabled=!undoStack.length;redoButton.disabled=!redoStack.length;
     const nameInput=panel.querySelector('#editor-map-name');
     if(document.activeElement!==nameInput)nameInput.value=map.name;
+    const themeSelect=panel.querySelector('#editor-map-theme');
+    if(themeSelect?.options?.[0]){themeSelect.options[0].textContent='꾸미기: 자동('+(typeof mapTheme==='function'?mapTheme({name:map.name}).label:'이름')+')';themeSelect.value=map.theme||'';}
     const question = panel.querySelector('#editor-quiz-question');
     const answer = panel.querySelector('#editor-quiz-answer');
     question.value = map.quiz?.question || '';
@@ -380,7 +382,7 @@ const MapEditor = (() => {
     panel.append(workflow);
     document.body.append(panel);
     const mapsBar=document.createElement('div');mapsBar.className='editor-mapbar';mapsBar.id='editor-mapbar';
-    mapsBar.innerHTML='<label>맵 <select id="editor-map-select" aria-label="편집할 맵"></select></label><input id="editor-map-name" aria-label="맵 이름" maxlength="40"><button id="editor-undo" aria-label="실행 취소" title="Ctrl+Z">↶</button><button id="editor-redo" aria-label="다시 실행" title="Ctrl+Y">↷</button><details class="editor-menu"><summary>맵 관리</summary><div><button id="map-add">맵 추가</button><button id="map-copy">맵 복제</button><button id="map-quiz">O/X 예제 추가</button><button id="map-delete">맵 삭제</button><button id="map-up">앞으로 이동</button><button id="map-down">뒤로 이동</button><button id="editor-example">예제 맵으로 교체</button><button id="editor-empty">전체 비우기</button><label><input id="editor-all-maps" type="checkbox" checked>모든 맵 연속 테스트</label></div></details>';
+    mapsBar.innerHTML='<label>맵 <select id="editor-map-select" aria-label="편집할 맵"></select></label><input id="editor-map-name" aria-label="맵 이름" maxlength="40"><select id="editor-map-theme" aria-label="맵 꾸미기" title="맵 꾸미기(바닥·벽·바탕)"></select><button id="editor-undo" aria-label="실행 취소" title="Ctrl+Z">↶</button><button id="editor-redo" aria-label="다시 실행" title="Ctrl+Y">↷</button><details class="editor-menu"><summary>맵 관리</summary><div><button id="map-add">맵 추가</button><button id="map-copy">맵 복제</button><button id="map-quiz">O/X 예제 추가</button><button id="map-delete">맵 삭제</button><button id="map-up">앞으로 이동</button><button id="map-down">뒤로 이동</button><button id="editor-example">예제 맵으로 교체</button><button id="editor-empty">전체 비우기</button><label><input id="editor-all-maps" type="checkbox" checked>모든 맵 연속 테스트</label></div></details>';
 
     panel.querySelector('.editor-top').after(mapsBar);
     startupWarning=document.createElement('p');startupWarning.id='editor-startup-warning';startupWarning.setAttribute('role','alert');startupWarning.hidden=true;
@@ -396,6 +398,12 @@ const MapEditor = (() => {
     if(!draft&&typeof TEAM_UI_SOURCE!=='undefined'){try{draft=JSON.stringify(TeamSource.fromScripts());}catch(error){setStartupProblem(error.message);}}
     if(!draft&&typeof EDITOR_INITIAL_PROJECT!=='undefined')draft=JSON.stringify(EDITOR_INITIAL_PROJECT);
     if(draft)queueMicrotask(()=>load({size:draft.length,text:async()=>draft},{startup:true}));
+    // 맵 꾸미기: 자동이면 이름에 '가마'·'복도'·'전시'가 들어가는지로 정합니다.
+    const themeSelect=panel.querySelector('#editor-map-theme');
+    const themeOption=(label,value)=>{const o=document.createElement('option');o.textContent=label;o.value=value;return o;};
+    themeSelect.replaceChildren(themeOption('꾸미기: 자동',''),...Object.entries(typeof MAP_THEMES!=='undefined'?MAP_THEMES:{}).map(([id,t])=>themeOption('꾸미기: '+t.label,id)));
+    themeSelect.value=map.theme||'';
+    themeSelect.onchange=()=>{const before=snapshot();if(themeSelect.value)map.theme=themeSelect.value;else delete map.theme;commit(before);};
     const name=panel.querySelector('#editor-map-name');name.value=map.name;name.onchange=()=>{const before=snapshot();map.name=name.value.trim()||'내가 만든 맵';commit(before);};
     const question = panel.querySelector('#editor-quiz-question');
     const answer = panel.querySelector('#editor-quiz-answer');

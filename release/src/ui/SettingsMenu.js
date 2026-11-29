@@ -4,14 +4,14 @@ const SettingsMenu = (() => {
   let dialog = null, button = null;
 
   const css = `
-    #settings-button{position:fixed;top:max(4px,.5vw);right:max(4px,.5vw);z-index:36;width:clamp(28px,3vw,44px);height:clamp(28px,3vw,44px);padding:clamp(5px,.55vw,8px);border:1px solid #a9b59b;border-radius:50%;background:#f6f6e9;color:#405f40;cursor:pointer;display:flex;align-items:center;justify-content:center}
-    #settings-button:hover,#settings-button:focus-visible{background:#e5ecd9;outline:2px solid #466744;outline-offset:1px}
+    #settings-button{position:fixed;top:max(4px,.5vw);right:max(4px,.5vw);z-index:36;width:clamp(28px,3vw,44px);height:clamp(28px,3vw,44px);padding:clamp(5px,.55vw,8px);border:3px solid #2e1a0e;border-radius:8px;background:#f7e9c9;color:#5c3d26;box-shadow:0 4px 0 #140c07;cursor:pointer;display:flex;align-items:center;justify-content:center}
+    #settings-button:hover,#settings-button:focus-visible{background:#ffd9a8;outline:2px solid #c97a24;outline-offset:1px}
     #settings-button svg{width:100%;height:100%;display:block}
     #settings-dialog .studio-card{width:min(340px,92vw);max-height:92vh;overflow:auto}
     #settings-dialog h2{margin:0 0 16px;font-size:22px}
     #control-bar{display:flex;flex-direction:column;gap:10px}
-    #settings-dialog button{width:100%;min-height:46px;padding:10px 14px;border:1px solid #a4b493;border-radius:12px;background:#f6f6e9;color:#405f40;font:600 16px/1.4 sans-serif;cursor:pointer}
-    #settings-dialog #settings-close{margin-top:16px;background:#466744;border-color:#466744;color:#fff}
+    #settings-dialog button{width:100%;min-height:46px;padding:10px 14px;border:3px solid #5c3d26;border-radius:6px;background:#f7e9c9;color:#4a2e1c;font:600 16px/1.4 sans-serif;cursor:pointer}
+    #settings-dialog #settings-close{margin-top:16px;background:#f0a43c;border-color:#2e1a0e;color:#4a2410}
     @media(max-height:480px){#settings-button{width:38px;height:38px;padding:7px}#settings-dialog .studio-card{width:min(520px,92vw);padding:18px}#settings-dialog h2{margin-bottom:10px}#control-bar{display:grid;grid-template-columns:1fr 1fr}#settings-dialog #settings-close{margin-top:10px}}
   `;
   const icon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.8 1.8M16.7 16.7l1.8 1.8M5.5 18.5l1.8-1.8M16.7 7.3l1.8-1.8"/><circle cx="12" cy="12" r="6.6"/></svg>';

@@ -105,6 +105,8 @@ const BlockMap = (() => {
       if (blocks.filter(block => block.type === type).length > 1) throw Error('출발점과 각 도착 지점은 하나씩만 배치하세요.');
     }
     const map = { version: 1, name: String(value.name || '내가 만든 맵').slice(0, 40), blocks };
+    // 맵 꾸미기: 비워 두면 맵 이름으로 자동 선택(Obstacles.js MAP_THEMES).
+    if (['workshop', 'kiln', 'storage', 'hall'].includes(value.theme)) map.theme = value.theme;
     if (value.quiz !== undefined) {
       const quiz = value.quiz;
       if (!quiz || typeof quiz.question !== 'string' || quiz.question.length > 160 ||
@@ -155,7 +157,7 @@ const BlockMap = (() => {
       throw Error('출발점과 도착 지점을 2칸 이상 떨어뜨려 주세요.');
     }
     const stage = {
-      editorStage: true, name: map.name, sub: '직접 만든 블록 스테이지', tag: 'CUSTOM',
+      editorStage: true, name: map.name, theme: map.theme, sub: '직접 만든 블록 스테이지', tag: 'CUSTOM',
       mission: quiz?.question || '초록 목표 지점까지 굴러가세요', quote: '내가 만든 길을 달려 보자!',
       tip: '위쪽 편집으로 돌아가기 버튼으로 언제든 수정할 수 있어요.', color: '#c5965e', width: 0,
       startBlock: start, goalBlock: goal, checkpointBlocks: checkpoints,

@@ -62,9 +62,31 @@ function mix(a, b, t) {
  * 주의: 위 목록은 본문에서 참조하는 함수 순서이며 조건문에 따라 일부는 호출되지 않습니다.
  */
 function rgb(h) {
-  return [parseInt(h.slice(1, 3), 16) / 255,
+  const c = [parseInt(h.slice(1, 3), 16) / 255,
   parseInt(h.slice(3, 5), 16) / 255,
   parseInt(h.slice(5, 7), 16) / 255];
+  return WARM_TONE ? warmTone(h, c) : c;
+}
+/* 갈색 톤 통일: 3D 맵의 초록·청록·회녹색(색상각 65°~215°)을 같은 밝기의 갈색 계열로 바꿉니다.
+ * 빨강·주황·갈색 옹기와 무채색은 그대로 둡니다. 원래 색으로 되돌리려면 WARM_TONE = false. */
+const WARM_TONE = true;
+const warmCache = new Map();
+/** @param key {string} 원래 16진 색(캐시 키). @param c {number[]} 0~1 RGB. @returns {number[]} 갈색 톤으로 바꾼 RGB. */
+function warmTone(key, [r, g, b]) {
+  if(warmCache.has(key)) return warmCache.get(key);
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min, l = (max + min) / 2;
+  let out = [r, g, b];
+  if(d > .02) {
+    let h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    h = (h * 60 + 360) % 360;
+    if(h >= 65 && h <= 215) {
+      const s = d / (1 - Math.abs(2 * l - 1)), nh = 30 + (h - 65) / 150 * 6, ns = Math.min(.5, Math.max(.24, s * 1.15));
+      const k = n => (n + nh / 30) % 12, a = ns * Math.min(l, 1 - l);
+      out = [0, 8, 4].map(n => l - a * Math.max(- 1, Math.min(k(n) - 3, 9 - k(n), 1)));
+    }
+  }
+  warmCache.set(key, out);
+  return out;
 }
 /**
  * [읽기 9: 렌더링 기반 / 함수 번호 4] identity
@@ -384,6 +406,40 @@ const p3 = program(`
         float crack=1.-smoothstep(width,width+.05,second-first);
         material=mix(soil,soil*.22,crack*(.75+.25*surfaceParam));
       }
+      // 맵 꾸미기 재질(Obstacles.js MAP_THEMES). p는 면 방향에 맞춘 2D 좌표, 한 칸 = 1.
+      if(kind==7) {
+        // 가마 앞 잿바닥: 흙 위에 검은 그을음 얼룩과 밝은 재 알갱이.
+        float soot=smoothstep(.5,.78,soilNoise(p*.8)+.25*soilNoise(p*3.1));
+        material=mix(soil,soil*.42,soot)+vec3(.05)*step(.94,grain(floor(p*31.)));
+      }
+      if(kind==8) {
+        // 가마 벽돌: 줄마다 반 장씩 어긋나게 쌓고 사이에 회색 줄눈.
+        vec2 b=p/vec2(.3,.14); b.x+=.5*mod(floor(b.y),2.);
+        vec2 f=fract(b), id=floor(b);
+        float joint=min(min(f.x,1.-f.x)*.3,min(f.y,1.-f.y)*.14);
+        material=color*(.78+.38*grain(id))*(1.+.16*grit+.1*patches);
+        material=mix(vec3(.6,.56,.5),material,smoothstep(.008,.014,joint));
+      }
+      if(kind==9) {
+        // 박물관 복도 돌바닥: 한 칸에 한 장, 장마다 조금씩 다른 색과 어두운 이음매.
+        vec2 f=fract(p), id=floor(p);
+        float seam=min(min(f.x,1.-f.x),min(f.y,1.-f.y));
+        material=color*(.84+.24*grain(id))*(1.+.2*patches+.08*grit);
+        material*=mix(.5,1.,smoothstep(.012,.03,seam));
+      }
+      if(kind==10) {
+        // 전시실 마루: 긴 널을 엇갈려 깔고 나뭇결을 그립니다.
+        vec2 b=p/vec2(1.2,.2); b.x+=.37*floor(b.y);
+        vec2 f=fract(b), id=floor(b);
+        float seam=min(min(f.x,1.-f.x)*1.2,min(f.y,1.-f.y)*.2);
+        material=color*(.8+.32*grain(id))*(1.+.26*(soilNoise(vec2(p.x*3.,p.y*70.))-.5));
+        material*=mix(.55,1.,smoothstep(.004,.01,seam));
+      }
+      if(kind==11) {
+        // 전시실 벽: 매끈한 회벽, 아래쪽에 나무 걸레받이.
+        material=color*(.96+.08*patches+.025*grit);
+        if(n.y<.5&&surfacePoint.y<.12) material=vec3(.4,.27,.17)*(1.+.2*(soilNoise(vec2(p.x*3.,p.y*60.))-.5));
+      }
     }
     fragColor=vec4(shade(material),1.);
   }
@@ -649,7 +705,13 @@ function scene(clear = true) {
   }
   else if(screen === 'title') {
     vp = ortho(0, 16, 0, 10, - 30, 30);
-    pot(mul(translate(11.65, 4.72, 0), mul(rx(.14), ry(- .18))), 0, 0, 2.0);
+    // 표지 옹기: 왼쪽 언덕 꼭대기에 서 있다가 출발하면 언덕·글자를 따라 굴러갑니다(TitleRoll, ui/TitleBackground.js).
+    // 표지가 픽셀 캐릭터 옹기를 쓰면(TitleRoll.pixel) 3D 옹기 대신 UI 캔버스에서 그리도록 초당 12번 다시 그리기만 요청합니다.
+    if(TitleRoll.pixel) TitleRoll.tick();
+    else {
+      const p = TitleRoll.pose();
+      pot(mul(translate(p.x, p.y, 0), mul(rx(.14), ry(- .18))), 0, p.roll, p.size);
+    }
   }
   else if(screen === 'select') {
     vp = ortho(0, 16, 0, 10, - 30, 30);

@@ -4508,7 +4508,7 @@ const TEAM_MAP_SOURCE = {
     },
     {
       "version": 1,
-      "name": "전시실",
+      "name": "박물관 복도",
       "blocks": [
         {
           "id": "unit-0",
@@ -6608,7 +6608,7 @@ const TEAM_MAP_SOURCE = {
     },
     {
       "version": 1,
-      "name": "골인",
+      "name": "전시실",
       "blocks": [
         {
           "id": "unit-0",

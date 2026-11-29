@@ -396,7 +396,7 @@ const AssetBank = (() => {
   /** @param value {boolean} 전체 음소거 여부. @returns {void} BGM/효과음을 함께 중지/허용. */
   function setMuted(value) { muted=Boolean(value);if(muted)stopSound(); }
 
-  return {hasModelUV,onggiSupport,skinId,drawSurface,drawFloorSkins,drawBlock,playEffect,unlockEffects,setMuted,drawOnggi,drawFloor,parseOBJ,prepare,applyPrepared,addFiles,drawWorld,drawOverlay,playSound,stopSound,
+  return {audioContext:()=>effectContext,isMuted:()=>muted,hasModelUV,onggiSupport,skinId,drawSurface,drawFloorSkins,drawBlock,playEffect,unlockEffects,setMuted,drawOnggi,drawFloor,parseOBJ,prepare,applyPrepared,addFiles,drawWorld,drawOverlay,playSound,stopSound,
     exportData:()=>records.map(r=>({...r})),list:()=>records.map(({data,...r})=>r),
     select:id=>{selectedId=id;},selected:()=>selectedId,fontFamily:id=>resources.get(id)?.family,
     image:id=>resources.get(id)?.image};
