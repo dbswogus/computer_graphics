@@ -62,7 +62,7 @@ const GAME_CONFIG = {
   input : {
     deadZone : 0.12,
 // 조이스틱 미세 입력 무시 범위. 0 이상 1 미만.
-    joystickX : 800,
+    joystickX : 1400,
 // 조이스틱 중심 X, UI 논리 픽셀.
     joystickY : 850,
 // 조이스틱 중심 Y, UI 논리 픽셀.
@@ -83,21 +83,33 @@ const GAME_CONFIG = {
     joystickKnobTravel : 0.68,
 // 반경에 대한 손잡이 이동 배율.
     theme : {
-      ink : '#344638',
-      muted : '#788271',
-      green : '#466744',
-      dark : '#2f4932',
+      ink : '#4a2e1c',
+      muted : '#7d5f44',
+      green : '#94602f',
+      dark : '#5c3d26',
       cream : '#f5efdf',
-      line : '#d9ddca',
+      line : '#d9bd8e',
       orange : '#c57c4b',
       paper : '#fffcf3'
     }
+  }
+  ,
+  // 소리 파일 없이 만드는 게임 소리(GameSound.js). 0이면 끔. 효과음(0.7)보다 작게 둡니다.
+  sound : {
+    rollVolume : 0.3,
+// 구를 때 나는 "도각도각" 소리 크기.
+    fallVolume : 0.3
+// 구멍에 떨어지거나 물레에 튕길 때 나는 부드러운 "휘~ 툭" 소리 크기.
   }
   ,
   camera : {
     zoom : 0.9,
 // 값이 클수록 확대. 양수로 설정.
     topDownAngle : 1.18,
+    arrivalZoom : 0.45,
+// 마지막 도착 때 카메라 거리 배율(작을수록 옹기를 크게). 1이면 줌인하지 않음.
+    arrivalHold : 1.2,
+// 줌인한 뒤 결과 화면으로 넘어가기 전까지 보여 주는 시간(초).
 // 라디안. 원본 카메라의 내려다보는 각도.
     verticalOffset : 0.9,
 // 월드 화면의 상하 오프셋. autoFit이 false일 때 사용.
@@ -108,12 +120,12 @@ const GAME_CONFIG = {
     autoFit : true,
 // true면 맵 전체가 safeArea 안에 들어오게 거리와 중심을 맞춥니다. false면 zoom을 사용.
     safeArea : {
-      left : 60,
-      right : 60,
-      top : 115,
-      bottom : 262,
+      left : 40,
+      right : 40,
+      top : 135,
+      bottom : 165,
 // 맵을 맞출 화면 여백, UI 논리 픽셀(1600×1000). 아래쪽은 조이스틱 자리입니다.
-      quizTop : 215
+      quizTop : 240
 // O/X 문제가 표시되는 맵의 위쪽 여백.
     }
     ,

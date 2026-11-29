@@ -175,7 +175,8 @@ function fail(reason, thrown = false) {
   fallReason = reason;
   fallTime = 0;
   failures ++;
-  void AssetBank.playEffect('fail');
+  // 깨지는 소리 대신 부드러운 "휘~ 툭"(떨어짐) / "통"(물레에 튕김). GameSound.js
+  GameSound.fall(thrown ? 'hit' : 'fall');
   toast = '';
   toastTime = 0;
   clearInput();
@@ -211,6 +212,9 @@ function beginArrival() {
   arrival = {
     t : 0,
     duration : 1.6,
+    zoomTime : 2.2,
+    // 옹기가 자리에 앉은 뒤에도 줌인을 마치고 arrivalHold초 동안 보여 줍니다.
+    hold : 2.2 - 1.6 + GAME_CONFIG.camera.arrivalHold,
     x : px,
     z : pz,
     y : py,
@@ -238,8 +242,8 @@ function beginArrival() {
  * 주의: 위 목록은 본문에서 참조하는 함수 순서이며 조건문에 따라 일부는 호출되지 않습니다.
  */
 function tickArrival(dt) {
-  arrival.t = Math.min(arrival.duration, arrival.t + dt);
-  const q = arrival.t / arrival.duration,
+  arrival.t = Math.min(arrival.duration + arrival.hold, arrival.t + dt);
+  const q = Math.min(1, arrival.t / arrival.duration),
   e = q * q *(3 - 2 * q);
   px = mix(arrival.x, arrival.toX, e);
   pz = mix(arrival.z, arrival.toZ, e);
@@ -250,7 +254,7 @@ function tickArrival(dt) {
   if(q === 1) {
     rollQ = [0, 0, 0, 1];
     angle = tiltZ = 0;
-    screen = 'finish';
+    if(arrival.t >= arrival.duration + arrival.hold) screen = 'finish';
   }
   dirty = true;
 }
@@ -265,8 +269,25 @@ function tickArrival(dt) {
  */
 function action(id) {
   if(PageUI.action(id))return;
+// 편집기에서 만든 버튼: 소개 페이지 열기, 설정 창, 웹 링크.
+  if(id.startsWith('page:')) {
+    if(! PageUI.showPage(id.slice(5))) notify('이 버튼이 열 소개 페이지가 없습니다.', 3);
+    return;
+  }
+  if(id === 'settings') {
+    if(typeof SettingsMenu !== 'undefined') SettingsMenu.open();
+    return;
+  }
+  if(id.startsWith('link:')) {
+    const url = id.slice(5);
+    if(/^https:\/\/[^\s"'<>]+$/.test(url)) window.open(url, '_blank', 'noopener');
+    return;
+  }
   if((id==='guide'&&PageUI.page('drawGuide').enabled===false)||(id==='select'&&PageUI.page('drawSelect').enabled===false)){screen='title';dirty=true;return;}
   if(id==='start'||id==='replay'){PlayerGame.start();return;}
+  // 표지의 출발 버튼: 옹기가 굴러가는 연출이 끝나면 TitleRoll이 옹기 선택 화면으로 넘깁니다.
+  if(id==='select'&&screen==='title'&&TitleRoll.begin())return;
+  if(id==='title')TitleRoll.reset();
   if(id.startsWith('pot')) {
     const index = Number(id.slice(3));
     if(Number.isInteger(index) && index >= 0 && index < COLLECTION.length) selected = index;
@@ -278,6 +299,11 @@ function action(id) {
   if(id === 'title') screen = 'title';
   if(id === 'select') screen = 'select';
   if(id === 'guide') screen = 'guide';
+// 편집기 테스트에서 옹기를 고른 뒤에는 설명 화면을 건너뛰고 바로 출발합니다.
+  if(id === 'guide' && typeof MapEditor !== 'undefined' && MapEditor.isChoosing?.()) {
+    PlayerGame.start();
+    return;
+  }
   if(id === 'start' || id === 'replay') {
     totalTime = 0;
     failures = 0;
