@@ -1,7 +1,7 @@
 /* 담당: UI / 유리. 오른쪽 위 설정 버튼과 설정 창. 편집기 테스트와 배포본이 함께 사용합니다.
  * 읽기: initialize → add → open/close. 열려 있는 동안 GyroInput.isChoosing()을 통해 게임이 멈춥니다. */
 const SettingsMenu = (() => {
-  let dialog = null, button = null;
+  let dialog = null, button = null, langButtons = [];   // langButtons: [{code, el}] 언어 버튼
 
   const css = `
     #settings-button{position:fixed;top:max(4px,.5vw);right:max(4px,.5vw);z-index:36;width:clamp(28px,3vw,44px);height:clamp(28px,3vw,44px);padding:clamp(5px,.55vw,8px);border:3px solid #2e1a0e;border-radius:8px;background:#f7e9c9;color:#5c3d26;box-shadow:0 4px 0 #140c07;cursor:pointer;display:flex;align-items:center;justify-content:center}
@@ -11,6 +11,9 @@ const SettingsMenu = (() => {
     #settings-dialog h2{margin:0 0 16px;font-size:22px}
     #control-bar{display:flex;flex-direction:column;gap:10px}
     #settings-dialog button{width:100%;min-height:46px;padding:10px 14px;border:3px solid #5c3d26;border-radius:6px;background:#f7e9c9;color:#4a2e1c;font:600 16px/1.4 sans-serif;cursor:pointer}
+    #settings-lang{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0 0 14px}
+    #settings-dialog #settings-lang button{min-height:40px;padding:6px 4px;font-size:14px}
+    #settings-dialog #settings-lang button[aria-pressed="true"]{background:#f0a43c;border-color:#2e1a0e;color:#4a2410}
     #settings-dialog #settings-close{margin-top:16px;background:#f0a43c;border-color:#2e1a0e;color:#4a2410}
     @media(max-height:480px){#settings-button{width:38px;height:38px;padding:7px}#settings-dialog .studio-card{width:min(520px,92vw);padding:18px}#settings-dialog h2{margin-bottom:10px}#control-bar{display:grid;grid-template-columns:1fr 1fr}#settings-dialog #settings-close{margin-top:10px}}
   `;
@@ -36,7 +39,18 @@ const SettingsMenu = (() => {
     bar.id = 'control-bar';
     done.id = 'settings-close';
     done.onclick = close;
-    card.append(title, bar, done);
+    // 언어 선택: 한국어 · English · 中文 · 日本語 (ui/I18n.js). 고른 언어는 브라우저에 저장됩니다.
+    const langs = document.createElement('div');
+    langs.id = 'settings-lang';
+    langs.setAttribute('aria-label', 'Language / 언어');
+    for (const [code, name] of Object.entries(I18N.languages)) {
+      const choice = document.createElement('button');
+      choice.textContent = name;
+      choice.onclick = () => I18N.set(code);
+      langButtons.push({ code, el : choice });
+      langs.append(choice);
+    }
+    card.append(title, langs, bar, done);
     dialog.append(card);
     dialog.addEventListener('pointerdown', event => { if (event.target === dialog) close(); });
     document.body.append(button, dialog);
@@ -77,10 +91,11 @@ const SettingsMenu = (() => {
   /** 매개변수 없음. @returns {void} UI 편집에서 바꾼 문구를 반영. */
   function refreshLabels() {
     if (!dialog) return;
-    document.getElementById('settings-title').textContent = UI_TEXT.controls_settings;
-    document.getElementById('settings-close').textContent = UI_TEXT.controls_close;
-    button.setAttribute('aria-label', UI_TEXT.controls_settings);
-    button.title = UI_TEXT.controls_settings;
+    document.getElementById('settings-title').textContent = I18N.t(UI_TEXT.controls_settings);
+    document.getElementById('settings-close').textContent = I18N.t(UI_TEXT.controls_close);
+    button.setAttribute('aria-label', I18N.t(UI_TEXT.controls_settings));
+    button.title = I18N.t(UI_TEXT.controls_settings);
+    for (const { code, el } of langButtons) el.setAttribute('aria-pressed', String(code === I18N.lang));
   }
 
   return { initialize, add, open, close, toggle, isOpen, refreshLabels };

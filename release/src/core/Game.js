@@ -285,6 +285,7 @@ function action(id) {
   }
   // 표지의 난이도·내 맵 만들기 버튼(UI.js drawTitleChoices).
   if(id.startsWith('difficulty:')){Difficulty.set(id.slice(11));dirty=true;return;}
+  if(id.startsWith('lang:')){I18N.set(id.slice(5));return;}   // 표지 언어 버튼(ui/I18n.js)
   if(id==='maker'){if(typeof MapMaker!=='undefined')MapMaker.open();return;}
   // 조작 방식: 기울이기는 이 클릭 안에서 센서 권한을 요청해야 합니다(iOS).
   if(id==='control:manual'){GyroInput.useManual();return;}

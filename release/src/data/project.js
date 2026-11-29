@@ -20715,9 +20715,21 @@ window.ONGGI_PROJECT={
           "elements": {
             "button:select": {
               "x": 136,
-              "y": 496,
+              "y": 460,
               "color": "#efdcb4",
               "background": "#94602f"
+            },
+            "button:lang:ko": {
+              "size": 22
+            },
+            "button:lang:en": {
+              "size": 21
+            },
+            "button:lang:zh": {
+              "size": 22
+            },
+            "button:lang:ja": {
+              "size": 21
             }
           },
           "extras": [],
@@ -20866,6 +20878,16 @@ window.ONGGI_PROJECT={
       },
       "extraPages": [],
       "dialogues": {
+        "0": [
+          {
+            "speaker": "",
+            "text": "어라… 내 전시대가 아니잖아.\n곧 친구들이 올 텐데, 어떤 길로 가야할지 모르겠어.."
+          },
+          {
+            "speaker": "",
+            "text": "좋아, 문제 정답을 향해 굴러보자!\n구멍 앞에서는 서두르지 말고… 천천히 가는 거야."
+          }
+        ],
         "1": [
           {
             "speaker": "",
@@ -21119,12 +21141,12 @@ window.ONGGI_PROJECT={
         },
         "text_03": {
           "x": 336,
-          "y": 604,
+          "y": 568,
           "fontSize": 20
         },
         "text_04": {
           "x": 336,
-          "y": 634,
+          "y": 598,
           "fontSize": 20
         },
         "text_05": {
@@ -21134,7 +21156,7 @@ window.ONGGI_PROJECT={
         },
         "btn_01": {
           "x": 136,
-          "y": 496,
+          "y": 460,
           "width": 400,
           "height": 64
         },
