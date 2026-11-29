@@ -925,6 +925,9 @@ function drawFinish() {
   text(UI_TEXT.drawFinish_12, UI_LAYOUT.drawFinish.text_12.x, UI_LAYOUT.drawFinish.text_12.y, UI_LAYOUT.drawFinish.text_12.fontSize, C.muted);
   btn('select', UI_LAYOUT.drawFinish.btn_01.x, UI_LAYOUT.drawFinish.btn_01.y, UI_LAYOUT.drawFinish.btn_01.width, UI_LAYOUT.drawFinish.btn_01.height, UI_TEXT.drawFinish_13, true);
   btn('replay', UI_LAYOUT.drawFinish.btn_02.x, UI_LAYOUT.drawFinish.btn_02.y, UI_LAYOUT.drawFinish.btn_02.width, UI_LAYOUT.drawFinish.btn_02.height, UI_TEXT.drawFinish_14);
+  // 처음 화면으로: 왼쪽 전시 상자 아래 빈 자리, 다른 버튼과 같은 줄·높이(UI 편집기에서 옮길 수 있음).
+  const replay = buttons.find(b => b.id === 'replay') || { y : UI_LAYOUT.drawFinish.btn_02.y, h : UI_LAYOUT.drawFinish.btn_02.height };
+  btn('title', 80, replay.y, 300, replay.h, '처음 화면으로');
   text(UI_TEXT.drawFinish_15, UI_LAYOUT.drawFinish.text_13.x, UI_LAYOUT.drawFinish.text_13.y, UI_LAYOUT.drawFinish.text_13.fontSize, C.muted, 400, 'right');
   drawFinishRecord();
 }
