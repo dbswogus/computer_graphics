@@ -11,19 +11,24 @@
  * 다음에 읽을 함수: tick → render
  * 주의: 위 목록은 본문에서 참조하는 함수 순서이며 조건문에 따라 일부는 호출되지 않습니다.
  */
-/* 자동 화질: 게임 중 1.5초 동안 평균 프레임이 GAME_CONFIG.camera.slowFrameMs보다 길면 renderScale을 한 단계(0.8배) 낮춥니다.
- * 최저 0.5배까지, 픽셀 밀도는 1 밑으로는 내리지 않습니다(Camera.js resize). */
+/* 자동 화질: 게임 중 1.5초 동안 평균 프레임이 GAME_CONFIG.camera.slowFrameMs보다 길면 한 단계씩 가볍게 합니다.
+ * 순서: ① 그림자 해상도 절반 → ② renderScale 0.8배씩(최저 0.5배, 픽셀 밀도는 1 밑으로 내리지 않음, Camera.js resize) → ③ 그림자 끄기(네모 그림자).
+ * 그림자는 매 프레임 모든 물체를 한 번 더 그리므로, 해상도보다 먼저 줄이는 편이 화면 손해가 적습니다. */
 let slowTime = 0, slowFrames = 0;
 function adaptQuality(dt) {
-  if(screen !== 'play' || ! dt || renderScale <= .5) return;
+  if(screen !== 'play' || ! dt || Lighting.shadowLevel >= 2) return;
   slowTime += dt; slowFrames ++;
   if(slowTime < 1.5) return;
   const average = slowTime / slowFrames * 1000;
   slowTime = slowFrames = 0;
-  if(average > GAME_CONFIG.camera.slowFrameMs && Math.min(window.devicePixelRatio || 1, GAME_CONFIG.camera.maxPixelRatio) * renderScale > 1) {
+  if(average <= GAME_CONFIG.camera.slowFrameMs) return;
+  if(Lighting.shadowLevel === 0) { Lighting.setShadowLevel(1); return; }
+  if(renderScale > .5 && Math.min(window.devicePixelRatio || 1, GAME_CONFIG.camera.maxPixelRatio) * renderScale > 1) {
     renderScale = Math.max(.5, renderScale * .8);
     resize();
+    return;
   }
+  Lighting.setShadowLevel(2);
 }
 function frame(ms) {
   if(contextLost) return;

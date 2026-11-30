@@ -999,12 +999,29 @@ function drawOnggiStats() {
   });
   PageUI.lock(- 1);
 }
+/* 최적화: 플레이 중 UI(1600×1000 그림)는 화면에 보이는 값이 바뀔 때만 다시 그려 GPU로 올립니다.
+ * playUIKey는 drawPlay·저장 이름표·도착 이름표가 쓰는 값을 화면 단위(시계 0.1초, 다이얼 픽셀 칸, 각도 1°)로 묶은 문자열입니다.
+ * drawPlay에 새로 보이는 값을 넣으면 여기에도 넣어 주세요(안 넣으면 그 값이 바뀌어도 화면이 늦게 바뀝니다). */
+function playUIKey() {
+  const q = (v, step) => Math.round(v / step);
+  const st = STAGES [stage] || {}, tilt = Math.hypot(angle, tiltZ);
+  const knob = GAME_CONFIG.ui.joystickKnobTravel * stick.r;
+  // 저장·도착 이름표는 판 기울기와 옹기 위치를 따라 움직이므로, 실제로 보일 때만 그 값을 넣습니다.
+  // 저장 이름표: 체크포인트에서 1.65 안(drawSaveLabels와 같은 조건). 도착 이름표: 퀴즈가 아닌 마지막 맵.
+  const nearSave = st.editorStage && ! falling && (st.checkpointBlocks || []).some(m => Math.hypot(px - m.x, pz - m.z) <= 1.7);
+  const labels = nearSave || (stage === STAGES.length - 1 && ! st.quiz) ? [q(angle, .01), q(tiltZ, .01), q(px, .05), q(pz, .05)].join() : '';
+  // 시계 두 개(이번 맵·전체)는 같은 0.1초 박자로 함께 바뀌게 simulationTime 기준으로 묶습니다.
+  return [stage, Math.floor(simulationTime * 10), PlayRecord.best?.time, failures, checkpoint.index,
+    done, falling, toastTime > 0 ? toast : '', GyroInput.isActive(), stick.id, q(stick.x * knob, 2), q(stick.y * knob, 2),
+    // 다이얼 손잡이는 픽셀 화면에서 4px 칸으로만 움직이므로 그 칸 단위로 비교합니다.
+    q(angle / STICK_LIMIT * (isPixel() ? 46 : 53), isPixel() ? 4 : 2), q(tiltZ / STICK_LIMIT * (isPixel() ? 46 : 53), isPixel() ? 4 : 2), Math.round(tilt * 180 / Math.PI), labels, I18N.lang].join('|');
+}
 /** 매개변수 없음. @returns {void} 플레이 중 왼쪽 아래에 이번 맵/전체 시간과 최고 기록을 표시. */
 function drawPlayRecord() {
   const box = UI_LAYOUT.drawPlay.record, best = PlayRecord.best;
   PageUI.lock(1);
   fillRound(box.x, box.y, box.width, box.height, C.paper, box.radius);
-  [[UI_TEXT.drawPlay_record_stage, PlayRecord.format(elapsed)], [UI_TEXT.drawPlay_record_total, PlayRecord.format(totalTime)],
+  [[UI_TEXT.drawPlay_record_stage, PlayRecord.formatShort(elapsed)], [UI_TEXT.drawPlay_record_total, PlayRecord.formatShort(totalTime)],
     [UI_TEXT.drawPlay_record_best, best ? PlayRecord.format(best.time) : '-']].forEach(([name, value], i) => {
     const y = box.y + box.height * (i * 2 + 1) / 6;
     text(name, box.x + 24, y, box.fontSize, C.muted, 600);

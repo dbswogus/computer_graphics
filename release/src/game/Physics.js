@@ -217,7 +217,7 @@ function tick(dt) {
   if(done) {
     transition += dt;
     if(transition > 2.3) next();
-    dirty = true;
+    markPlayUI();
     return;
   }
   if(falling) {
@@ -248,7 +248,7 @@ function tick(dt) {
       pz += (fallTarget.z - pz) * pull;
     }
     if(fallTime > GAME_CONFIG.physics.fallDelay) resetCheckpoint();
-    dirty = true;
+    markPlayUI();
     return;
   }
   elapsed += dt;
@@ -371,5 +371,12 @@ function tick(dt) {
     next();
     return;
   }
-  dirty = true;
+  // 최적화: 화면에 보이는 값이 바뀔 때만 UI를 다시 그립니다(UI.js playUIKey). 입력·알림 등은 각자 dirty를 켭니다.
+  markPlayUI();
+}
+let lastPlayUIKey = '';
+/** 매개변수 없음. @returns {void} 플레이 화면에 보이는 값이 바뀌었을 때만 UI를 다시 그리게 표시합니다(UI.js playUIKey). */
+function markPlayUI() {
+  const uiKey = playUIKey();
+  if(uiKey !== lastPlayUIKey) { lastPlayUIKey = uiKey; dirty = true; }
 }

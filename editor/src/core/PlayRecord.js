@@ -80,5 +80,11 @@ const PlayRecord = (() => {
     return Math.floor(hundredths / 6000) + ':' + pad(Math.floor(hundredths / 100) % 60) + '.' + pad(hundredths % 100);
   }
 
-  return { start, finishStage, finish, stars, format, get result() { return result; }, get best() { return best; } };
+  /** @param seconds {number} 초. @returns {string} 1:02.3 형식(플레이 중 화면용). 0.1초 단위라 UI를 초당 10번만 다시 그려도 됩니다. */
+  function formatShort(seconds) {
+    const tenths = Math.floor(seconds * 10 + 1e-6);
+    return Math.floor(tenths / 600) + ':' + String(Math.floor(tenths / 10) % 60).padStart(2, '0') + '.' + (tenths % 10);
+  }
+
+  return { start, finishStage, finish, stars, format, formatShort, get result() { return result; }, get best() { return best; } };
 })();
