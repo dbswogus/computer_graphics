@@ -1,0 +1,6 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "onggi", "runtimeExecutable": "node", "runtimeArgs": ["C:/Users/Admin/AppData/Local/Temp/claude/9d401b33dcf1a376/4354aa6e-a9c2-4f4a-af21-fb873d11e9e7/scratchpad/serve.js", "C:/Users/Admin/Documents/GitHub/computer_graphics", "8765"], "port": 8765 }
+  ]
+}

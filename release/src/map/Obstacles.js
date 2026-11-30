@@ -203,7 +203,8 @@ const Obstacles = (() => {
     draw(parts.head, turning, '#8a6040', MATERIAL.wheel, gloss.prop, { ... options, param : size * .485 });
     // 살짝 중심이 어긋난 채 돌아 손으로 빚는 느낌을 줍니다.
     draw(parts.pot, mul(turning, translate(.014, .3, 0)), '#b58a66', MATERIAL.clay, gloss.wet, options);
-    for(let i = 0; i < 3; i ++) {
+    // 최적화: 작은 흙덩이 3개는 그림자가 거의 안 보이므로 그림자 패스에서 생략합니다(물레 6개 맵에서 프레임당 18번 덜 그림).
+    for(let i = 0; ! Lighting.inShadowPass && i < 3; i ++) {
       const a = i * TAU / 3 + .5;
       draw(parts.lump, mul(turning, translate(Math.cos(a) * .345, .3, Math.sin(a) * .345)), '#a87b58', MATERIAL.clay, gloss.wet, options);
     }

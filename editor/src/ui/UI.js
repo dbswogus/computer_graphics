@@ -70,9 +70,9 @@ function round(x, y, w, h, r = 20) {
  *  - 창 아래(WIN.y1 밖) 작은 글: 어두운 바탕 위 밝은 글자
  *  - 글자는 픽셀 글꼴 둥근모꼴(OnggiPixel, ui/TitleBackground.js), 그림자는 모두 단색, 박물관 사진은 픽셀화
  * 화면을 더하거나 빼려면 PIXEL_SCREENS만 고치면 됩니다. */
-const PIXEL_SCREENS = new Set(['select', 'guide', 'story', 'finish', 'monologue', 'play', 'arrival']);
+const PIXEL_SCREENS = new Set(['select', 'guide', 'story', 'finish', 'monologue', 'play', 'arrival', 'cutscene']);
 const PIXEL_BG_SCREENS = new Set(['select', 'guide', 'story', 'finish']);   // 전시실 배경 + 큰 메뉴 창을 까는 화면
-const GAME_SCREENS = new Set(['monologue', 'play', 'arrival']);             // 3D 맵 위에 판만 얹는 화면
+const GAME_SCREENS = new Set(['monologue', 'play', 'arrival', 'cutscene']);             // 3D 맵 위에 판만 얹는 화면
 const TOAST_BUBBLE = { x : 92, centerY : 420, maxWidth : 300 };              // 플레이 알림 말풍선(화면 왼쪽 빈 곳)
 const WIN = { x0 : 24, y0 : 20, x1 : 1576, y1 : 948 };
 const PIX = { line : '#5c3d26', outer : '#2e1a0e', shadow : '#bf9a66', paper : '#f7e9c9', paperLow : '#e4cc9e',
@@ -679,6 +679,8 @@ function drawGuide() {
   text(UI_TEXT.drawGuide_10, UI_LAYOUT.drawGuide.text_07.x, UI_LAYOUT.drawGuide.text_07.y, UI_LAYOUT.drawGuide.text_07.fontSize, C.ink, 500, 'center');
   text(UI_TEXT.drawGuide_11, UI_LAYOUT.drawGuide.text_08.x, UI_LAYOUT.drawGuide.text_08.y, UI_LAYOUT.drawGuide.text_08.fontSize, C.ink, 500, 'center');
   text(UI_TEXT.drawGuide_12, UI_LAYOUT.drawGuide.text_09.x, UI_LAYOUT.drawGuide.text_09.y, UI_LAYOUT.drawGuide.text_09.fontSize, C.green, 700, 'center');
+  // 조작 그림: 제목 오른쪽 빈 자리에 판을 기울이면 옹기가 굴러가는 모습(ui/Cutscene.js). 글을 잘 못 읽는 어린이용.
+  if(typeof Cutscene !== 'undefined') { PageUI.lock(1); Cutscene.drawGuideDemo(1054, 104, 446, 196); PageUI.lock(-1); }
   btn('select', UI_LAYOUT.drawGuide.btn_01.x, UI_LAYOUT.drawGuide.btn_01.y, UI_LAYOUT.drawGuide.btn_01.width, UI_LAYOUT.drawGuide.btn_01.height, UI_TEXT.drawGuide_13);
   btn('start', UI_LAYOUT.drawGuide.btn_02.x, UI_LAYOUT.drawGuide.btn_02.y, UI_LAYOUT.drawGuide.btn_02.width, UI_LAYOUT.drawGuide.btn_02.height, UI_TEXT.drawGuide_14, true);
 }
@@ -1108,6 +1110,7 @@ function drawUI(preview = false) {
   if(screen === 'guide') drawGuide();
   if(screen === 'story') drawStory();
   if(screen === 'monologue') drawMonologue();
+  if(screen === 'cutscene') Cutscene.draw();   // 오프닝 만화 컷(ui/Cutscene.js)
   if(screen === 'play') {
     PageUI.lock(1);
     drawSaveLabels();

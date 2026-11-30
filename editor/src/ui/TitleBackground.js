@@ -256,13 +256,31 @@ const TitleRoll = (() => {
     if(fr !== lastFrame) { lastFrame = fr; if(typeof dirty !== 'undefined') dirty = true; }
   }
   /** @param c {CanvasRenderingContext2D} UI 캔버스. 길 위의 픽셀 옹기·그림자·흙먼지를 그립니다. */
+  function ensureSprites() {
+    if(sprites) return;
+    sprites = { idle : makeSprite('idle'), blink : makeSprite('blink'), roll : makeSprite('roll') };
+    rot = document.createElement('canvas');
+    rot.width = rot.height = 44;
+  }
+  /** 컷씬(ui/Cutscene.js)도 표지와 같은 픽셀 옹기를 쓰도록 꺼내 둔 그리기 함수.
+   * @param c {CanvasRenderingContext2D} UI 캔버스. @param cx {number} 몸통 중심 X. @param cy {number} 몸통 중심 Y(바닥보다 약 40px 위).
+   * @param face {'idle'|'blink'|'roll'} 표정. @param angle {number} 회전(라디안). @param px {number} 픽셀 배율(기본 4). @returns {void} */
+  function drawCharacter(c, cx, cy, face = 'idle', angle = 0, px = PX) {
+    if(typeof document === 'undefined') return;
+    ensureSprites();
+    const g = rot.getContext('2d');
+    g.imageSmoothingEnabled = false;
+    g.clearRect(0, 0, 44, 44);
+    if(face === 'roll') drawRolling(g, angle);
+    else { g.save(); g.translate(22, 22); g.rotate(angle); g.drawImage(sprites [face] || sprites.idle, - 15, - 17); g.restore(); }
+    const smooth = c.imageSmoothingEnabled;
+    c.imageSmoothingEnabled = false;
+    c.drawImage(rot, Math.round(cx / px) * px - 22 * px, Math.round(cy / px) * px - 22 * px, 44 * px, 44 * px);
+    c.imageSmoothingEnabled = smooth;
+  }
   function drawSprite(c) {
     if(typeof document === 'undefined') return;
-    if(! sprites) {
-      sprites = { idle : makeSprite('idle'), blink : makeSprite('blink'), roll : makeSprite('roll') };
-      rot = document.createElement('canvas');
-      rot.width = rot.height = 44;
-    }
+    ensureSprites();
     const fr = Math.floor(now() * FPS), t = fr / FPS;
     const q = startedAt ? Math.min(1, Math.max(0, t - startedAt) / DURATION) : 0;
     const e = 1 - Math.cos(q * Math.PI / 2);   // 천천히 출발해 점점 빨라지며 문으로 쏙
@@ -331,5 +349,5 @@ const TitleRoll = (() => {
     c.imageSmoothingEnabled = smooth;
     c.restore();
   }
-  return { begin, reset, pose, tick, drawSprite, drawBubble, pixel : true, get active() { return startedAt > 0; } };
+  return { begin, reset, pose, tick, drawSprite, drawBubble, drawCharacter, pixel : true, get active() { return startedAt > 0; } };
 })();

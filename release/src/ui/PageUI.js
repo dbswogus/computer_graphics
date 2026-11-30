@@ -83,7 +83,10 @@ const PageUI = (() => {
   function command(item){const a=item.action||'title';return a==='page'?'page:'+(item.target||''):a==='link'?'link:'+(item.url||''):a;}
   /** @param id {string} 소개 페이지 ID. @returns {boolean} 열었으면 true. 페이지의 "다음" 버튼은 원래 화면으로 돌아갑니다. */
   function showPage(id){const index=(design().extraPages||[]).findIndex(p=>p.id===id);if(index<0)return false;if(screen!=='custom-ui')returnTo=screen;introIndex=index;screen='custom-ui';dirty=true;return true;}
-  function enterStage(first){returnTo=null;const extras=(design().extraPages||[]);introIndex=first?extras.findIndex(p=>p.enabled!==false):-1;if(introIndex>=0)screen='custom-ui';else beginDialogue();dirty=true;}
+  /** @param first {boolean} 캠페인 첫 맵 여부. @param opening {boolean} 첫 맵 전에 오프닝 컷씬(ui/Cutscene.js)을 보여 줄지(기본: first와 같음). */
+  function enterStage(first,opening=first){if(first&&typeof Cutscene!=='undefined'){Cutscene.campaign=opening;if(opening&&Cutscene.play(()=>openStage(first)))return;}openStage(first);}
+  /** @param first {boolean} 캠페인 첫 맵 여부. @returns {void} 추가 소개 페이지 → 맵별 독백 → 플레이 순으로 전환(오프닝 컷씬 뒤). */
+  function openStage(first){returnTo=null;const extras=(design().extraPages||[]);introIndex=first?extras.findIndex(p=>p.enabled!==false):-1;if(introIndex>=0)screen='custom-ui';else beginDialogue();dirty=true;}
   /** 매개변수 없음. @returns {void} 명시적으로 편집한 독백이 있으면 표시하고 없으면 바로 플레이. */
   function beginDialogue(){const list=design().dialogues?.[stage];screen=list?.length&&page('drawMonologue').enabled!==false?'monologue':'play';dialoguePage=0;dialogueTime=0;}
   /** @param id {string} UI 버튼 명령. @returns {boolean} 추가 페이지 넘기기를 처리했으면 true. */

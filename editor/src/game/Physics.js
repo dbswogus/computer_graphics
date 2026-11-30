@@ -199,6 +199,14 @@ function tick(dt) {
     }
     return;
   }
+  if(screen === 'guide') {   // 설명 화면의 움직이는 조작 그림(ui/Cutscene.js drawGuideDemo)
+    Cutscene.pulse();
+    return;
+  }
+  if(screen === 'cutscene') {   // 오프닝 컷씬: 자동 넘김 시간만 진행(ui/Cutscene.js)
+    Cutscene.tick(dt);
+    return;
+  }
   if(screen === 'arrival') {
     tickArrival(dt);
     return;

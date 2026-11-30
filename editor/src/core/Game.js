@@ -255,7 +255,11 @@ function tickArrival(dt) {
   if(q === 1) {
     rollQ = [0, 0, 0, 1];
     angle = tiltZ = 0;
-    if(arrival.t >= arrival.duration + arrival.hold) screen = 'finish';
+    if(arrival.t >= arrival.duration + arrival.hold) {
+      // 오프닝부터 시작한 판이면 엔딩 컷씬(ui/Cutscene.js)을 보여 준 뒤 결과 화면으로 갑니다.
+      const ending = typeof Cutscene !== 'undefined' && Cutscene.campaign && Cutscene.play(() => { screen = 'finish'; dirty = true; }, 'ending');
+      if(! ending) screen = 'finish';
+    }
   }
   dirty = true;
 }
@@ -270,6 +274,9 @@ function tickArrival(dt) {
  */
 function action(id) {
   if(PageUI.action(id))return;
+  // 오프닝 컷씬(ui/Cutscene.js): 화면 누르기 = 다음 장면, 건너뛰기 = 바로 게임으로.
+  if(id === 'cutscene-next') { Cutscene.next(); return; }
+  if(id === 'cutscene-skip') { Cutscene.skip(); return; }
 // 편집기에서 만든 버튼: 소개 페이지 열기, 설정 창, 웹 링크.
   if(id.startsWith('page:')) {
     if(! PageUI.showPage(id.slice(5))) notify('이 버튼이 열 소개 페이지가 없습니다.', 3);

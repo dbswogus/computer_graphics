@@ -10,16 +10,15 @@ const Difficulty = (() => {
   // 프로젝트에서 난이도별 맵 묶음이 들어 있는 칸 이름.
   const mapKeys = { easy : 'easyMaps', normal : 'normalMaps', hard : 'maps' };
   const listeners = [];
-  let level = (() => {
-    try { const saved = localStorage.getItem(storageKey); if(levels [saved]) return saved; } catch {}
-    return 'hard';
-  })();
+  // 박물관 관람객마다 새로 시작하도록 고른 난이도를 브라우저에 저장하지 않습니다. 페이지를 열 때마다 '보통'.
+  // (예전 버전이 저장해 둔 값이 남아 기본값을 덮지 않게 지웁니다. 편집기가 프로젝트를 불러오며 '어려움'을 저장하던 문제 포함)
+  try { localStorage.removeItem(storageKey); } catch {}
+  let level = 'normal';
 
-  /** @param next {string} 'easy'·'normal'·'hard'. @returns {void} 바뀌었으면 기억하고 onChange로 등록한 함수(맵 다시 만들기 등)를 부릅니다. */
+  /** @param next {string} 'easy'·'normal'·'hard'. @returns {void} 바뀌었으면 onChange로 등록한 함수(맵 다시 만들기 등)를 부릅니다. */
   function set(next) {
     if(! levels [next] || next === level) return;
     level = next;
-    try { localStorage.setItem(storageKey, level); } catch {}
     for(const listener of listeners) listener(level);
   }
 

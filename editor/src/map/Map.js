@@ -280,6 +280,19 @@ function mapScenery(root) {
     }
   }
 }
+/* 최적화: 모양이 바뀌지 않는 작은 장식 상자(체크포인트 표시, 퀴즈 O 표시)를 같은 색끼리 한 메시로 합쳐 둡니다.
+ * key: 위치까지 넣은 이름. boxes: [x, y, z, 폭, 높이, 깊이] 목록(block()과 같은 값, 회전 없음). 편집으로 위치가 계속 바뀌어도 쌓이지 않게 개수를 제한합니다. */
+const STATIC_BOXES = new Map();
+function staticBoxes(key, boxes) {
+  let m = STATIC_BOXES.get(key);
+  if(m) return m;
+  if(STATIC_BOXES.size >= 200) { for(const old of STATIC_BOXES.values()) deleteMesh(old); STATIC_BOXES.clear(); }
+  const v = [], n = [];
+  for(const b of boxes) appendBox(v, n, ... b);
+  m = mesh(v, n);
+  STATIC_BOXES.set(key, m);
+  return m;
+}
 /**
  * [읽기 8: 맵 생성·배치 / 함수 번호 28] worldScene
  * 역할: 맵·구멍·체크포인트·장애물·옹기를 배치합니다.
@@ -354,12 +367,11 @@ function worldObjects(root, st, shadowed) {
       if (sf.editorStage && !AssetBank.skinId('checkpoint',marker)) {
         const saved = index <= checkpoint.index;
         const color = saved ? '#22775e' : '#215e65';
-        block(base,marker.x,.024,marker.z,1,.048,1,'#f5e6ce');
-        block(base,marker.x,.054,marker.z,.91,.038,.91,color);
-        block(base,marker.x,.078,marker.z,.53,.018,.53,'#fff8e9');
-        block(base,marker.x+.027,.094,marker.z-.139,.27,.018,.14,color);
-        block(base,marker.x,.094,marker.z+.116,.36,.018,.17,color);
-        block(base,marker.x,.108,marker.z+.12,.26,.018,.036,'#fff8e9');
+        // 최적화: 상자 6개를 색깔별 3덩어리로 합쳐 그립니다(모양은 같음).
+        const at = marker.x + ',' + marker.z;
+        draw(staticBoxes('cp-base:' + at, [[marker.x,.024,marker.z,1,.048,1]]), base, '#f5e6ce');
+        draw(staticBoxes('cp-color:' + at, [[marker.x,.054,marker.z,.91,.038,.91],[marker.x+.027,.094,marker.z-.139,.27,.018,.14],[marker.x,.094,marker.z+.116,.36,.018,.17]]), base, color);
+        draw(staticBoxes('cp-white:' + at, [[marker.x,.078,marker.z,.53,.018,.53],[marker.x,.108,marker.z+.12,.26,.018,.036]]), base, '#fff8e9');
         continue;
       }
       if(!AssetBank.drawBlock('checkpoint',marker,base,.02,.04,'#a0ba85')) block(base, p [0], .02, p [1], sf.editorStage ? 1 : 1.15, .04, sf.editorStage ? 1 : 1.15, index <= checkpoint.index ? '#6b9b69' : '#a0ba85');
@@ -413,11 +425,11 @@ function worldObjects(root, st, shadowed) {
         block(roomRoot,x,.059,z,plate.w*.94,.04,plate.d*.94,'#f1e7d4');
       }
       if (isCircle) {
-        for (let i = 0; i < 20; i++) {
+        // 최적화: O 표시의 작은 상자 20개를 한 메시로 합쳐 한 번에 그립니다(그림자 포함 40번 → 2번).
+        draw(staticBoxes('quiz-o:' + x + ',' + z, Array.from({ length : 20 }, (_, i) => {
           const a = i * Math.PI / 10;
-          block(roomRoot,x+Math.cos(a)*.25,inkY,z+Math.sin(a)*.25,
-            .092,.015,.092,ink);
-        }
+          return [x + Math.cos(a) * .25, inkY, z + Math.sin(a) * .25, .092, .015, .092];
+        })), roomRoot, ink);
       } else {
         for (const angle of [-Math.PI/4,Math.PI/4]) {
           const arm = mul(translate(x,inkY,z),mul(ry(angle),scale(.095,.015,.64)));
