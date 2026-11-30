@@ -53,6 +53,8 @@ export async function runStudioTests(base, {onExport,onFolderExport} = {}) {
   run("MapEditor.manageMap('copy')");check('MapEditor.exportProject().maps.length===3','copy map');
   run("MapEditor.manageMap('delete')");check('MapEditor.exportProject().maps.length===2','delete map');
   elements.get('editor-undo').click();check('MapEditor.exportProject().maps.length===3','undo deletion');elements.get('editor-redo').click();
+  // 오프닝 컷씬(ui/Cutscene.js): 전체 맵 테스트를 시작하면 먼저 나오고, 건너뛰면 원래 흐름으로 갑니다. 아래 편집기 검사는 컷씬을 끄고 진행합니다.
+  run('MapEditor.play()');check("screen==='cutscene'",'full-map test opens with cutscene');run("action('cutscene-skip')");check("['play','monologue','custom-ui'].includes(screen)",'skip opening continues to the stage');run('MapEditor.open();Cutscene.enabled=false;');
   for(let repeat=0;repeat<2;repeat++){
     run('MapEditor.play();keys.add("ArrowRight");var initialX=px;for(let i=0;i<50;i++)tick(1/120);keys.clear();');check('px>initialX','movement');
     check('STAGES.length===2&&STAGES[0].editorStage','campaign stage count');

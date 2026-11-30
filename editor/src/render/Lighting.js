@@ -61,6 +61,7 @@ const Lighting = (() => {
   const studioLight = [-.4, .8, 1];
   let state = null, version = 0, shadow, depthProgram = null, depthLocation = null, blank = null;
   let shadowPass = false, lightMatrix = null;
+  let shadowLevel = 0;   // 0: 보통, 1: 그림자 해상도 절반, 2: 그림자 끔(네모 그림자). 느린 기기에서 main.js adaptQuality가 올립니다.
   const programs = new Map();
 
   /** @param v {number[]} 벡터. @returns {number[]} 단위 벡터. */
@@ -73,6 +74,16 @@ const Lighting = (() => {
   function normalMatrix(m) {
     const x = [m[0], m[1], m[2]], y = [m[4], m[5], m[6]], z = [m[8], m[9], m[10]];
     return new Float32Array([...cross(y, z), ...cross(z, x), ...cross(x, y)]);
+  }
+
+  const NORMAL = new Float32Array(9), DEPTH_MVP = new Float32Array(16);
+  /** @param o {Float32Array} 9칸. @param m {Float32Array} 모델 행렬. @returns {Float32Array} normalMatrix와 같은 값을 새 배열 없이 o에 씁니다(매 그리기마다 부름). */
+  function normalInto(o, m) {
+    const x0 = m[0], x1 = m[1], x2 = m[2], y0 = m[4], y1 = m[5], y2 = m[6], z0 = m[8], z1 = m[9], z2 = m[10];
+    o[0] = y1 * z2 - y2 * z1; o[1] = y2 * z0 - y0 * z2; o[2] = y0 * z1 - y1 * z0;   // y × z
+    o[3] = z1 * x2 - z2 * x1; o[4] = z2 * x0 - z0 * x2; o[5] = z0 * x1 - z1 * x0;   // z × x
+    o[6] = x1 * y2 - x2 * y1; o[7] = x2 * y0 - x0 * y2; o[8] = x0 * y1 - x1 * y0;   // x × y
+    return o;
   }
 
   /** @param size {number} 한 변의 픽셀 수. @returns {WebGLTexture} 깊이 비교가 켜진 깊이 텍스처. */
@@ -134,7 +145,7 @@ const Lighting = (() => {
       gl.uniform3f(at.shadowSetting, state.shadow ? light.shadow.strength : 0, state.shadow ? light.shadow.softness / shadow.size : 0, light.shadow.bias);
     }
     gl.uniformMatrix4fv(at.model, false, model);
-    gl.uniformMatrix3fv(at.normalMatrix, false, normalMatrix(model));
+    gl.uniformMatrix3fv(at.normalMatrix, false, normalInto(NORMAL, model));
     gl.uniform2f(at.gloss, shine[0], shine[1]);
   }
 
@@ -144,7 +155,7 @@ const Lighting = (() => {
     shadow = null;
     // 휴대폰·태블릿(손가락 입력)은 그림자 해상도를 1024로 낮춥니다. 작은 화면이라 차이는 잘 안 보이고 훨씬 가볍습니다.
     const touch = window.matchMedia?.('(pointer: coarse)').matches;
-    const size = Math.min(GAME_CONFIG.lighting.shadow.size, touch ? 1024 : Infinity, gl.getParameter(gl.MAX_TEXTURE_SIZE));
+    const size = Math.max(256, Math.min(GAME_CONFIG.lighting.shadow.size, touch ? 1024 : Infinity, gl.getParameter(gl.MAX_TEXTURE_SIZE)) >> shadowLevel);
     const texture = depthTexture(size), buffer = gl.createFramebuffer();
     gl.bindFramebuffer(gl.FRAMEBUFFER, buffer);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, texture, 0);
@@ -158,9 +169,11 @@ const Lighting = (() => {
       gl.deleteTexture(texture);
       return null;
     }
-    depthProgram = program('layout(location=0) in vec3 position;uniform mat4 mvp;void main(){gl_Position=mvp*vec4(position,1.);}',
-      'precision mediump float;void main(){}');
-    depthLocation = gl.getUniformLocation(depthProgram, 'mvp');
+    if (!depthProgram) {
+      depthProgram = program('layout(location=0) in vec3 position;uniform mat4 mvp;void main(){gl_Position=mvp*vec4(position,1.);}',
+        'precision mediump float;void main(){}');
+      depthLocation = gl.getUniformLocation(depthProgram, 'mvp');
+    }
     shadow = { texture, buffer, size };
     return shadow;
   }
@@ -180,7 +193,7 @@ const Lighting = (() => {
   /** @param root {Float32Array} 기울어진 맵 행렬. @param bounds {object} 맵 경계.
    * @returns {boolean} 그림자 패스를 시작했으면 true. 이때부터 draw 계열은 깊이만 기록합니다. */
   function beginShadow(root, bounds) {
-    if (!GAME_CONFIG.lighting.shadow.enabled || !bounds || !shadowTarget()) return false;
+    if (shadowLevel >= 2 || !GAME_CONFIG.lighting.shadow.enabled || !bounds || !shadowTarget()) return false;
     lightMatrix = lightView(root, bounds);
     gl.bindFramebuffer(gl.FRAMEBUFFER, shadow.buffer);
     gl.viewport(0, 0, shadow.size, shadow.size);
@@ -200,11 +213,20 @@ const Lighting = (() => {
   function drawDepth(geometry, model) {
     if (!shadowPass) return false;
     gl.useProgram(depthProgram);
-    gl.uniformMatrix4fv(depthLocation, false, mul(lightMatrix, model));
+    gl.uniformMatrix4fv(depthLocation, false, mulInto(DEPTH_MVP, lightMatrix, model));
     drawMesh(geometry);
     return true;
   }
 
-  return { precision, vertex, fragment, normalMatrix, useStudio, useWorld, apply, beginShadow, endShadow, drawDepth,
+  /** @param level {number} 0 보통 · 1 해상도 절반 · 2 끔. @returns {void} 그림자 품질을 바꾸고 다음 프레임에 섀도 맵을 다시 만듭니다. */
+  function setShadowLevel(level) {
+    level = Math.max(0, Math.min(2, level | 0));
+    if (level === shadowLevel) return;
+    shadowLevel = level;
+    if (shadow) { gl.deleteFramebuffer(shadow.buffer); gl.deleteTexture(shadow.texture); shadow = undefined; }   // 지원 안 하는 기기(null)는 그대로
+    version++;   // 그림자 세기·번짐 유니폼을 새 크기로 다시 보냄
+  }
+
+  return { setShadowLevel, get shadowLevel() { return shadowLevel; }, precision, vertex, fragment, normalMatrix, useStudio, useWorld, apply, beginShadow, endShadow, drawDepth,
     get inShadowPass() { return shadowPass; } };
 })();

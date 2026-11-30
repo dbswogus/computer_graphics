@@ -70,9 +70,9 @@ function round(x, y, w, h, r = 20) {
  *  - 창 아래(WIN.y1 밖) 작은 글: 어두운 바탕 위 밝은 글자
  *  - 글자는 픽셀 글꼴 둥근모꼴(OnggiPixel, ui/TitleBackground.js), 그림자는 모두 단색, 박물관 사진은 픽셀화
  * 화면을 더하거나 빼려면 PIXEL_SCREENS만 고치면 됩니다. */
-const PIXEL_SCREENS = new Set(['select', 'guide', 'story', 'finish', 'monologue', 'play', 'arrival']);
+const PIXEL_SCREENS = new Set(['select', 'guide', 'story', 'finish', 'monologue', 'play', 'arrival', 'cutscene']);
 const PIXEL_BG_SCREENS = new Set(['select', 'guide', 'story', 'finish']);   // 전시실 배경 + 큰 메뉴 창을 까는 화면
-const GAME_SCREENS = new Set(['monologue', 'play', 'arrival']);             // 3D 맵 위에 판만 얹는 화면
+const GAME_SCREENS = new Set(['monologue', 'play', 'arrival', 'cutscene']);             // 3D 맵 위에 판만 얹는 화면
 const TOAST_BUBBLE = { x : 92, centerY : 420, maxWidth : 300 };              // 플레이 알림 말풍선(화면 왼쪽 빈 곳)
 const WIN = { x0 : 24, y0 : 20, x1 : 1576, y1 : 948 };
 const PIX = { line : '#5c3d26', outer : '#2e1a0e', shadow : '#bf9a66', paper : '#f7e9c9', paperLow : '#e4cc9e',
@@ -679,6 +679,8 @@ function drawGuide() {
   text(UI_TEXT.drawGuide_10, UI_LAYOUT.drawGuide.text_07.x, UI_LAYOUT.drawGuide.text_07.y, UI_LAYOUT.drawGuide.text_07.fontSize, C.ink, 500, 'center');
   text(UI_TEXT.drawGuide_11, UI_LAYOUT.drawGuide.text_08.x, UI_LAYOUT.drawGuide.text_08.y, UI_LAYOUT.drawGuide.text_08.fontSize, C.ink, 500, 'center');
   text(UI_TEXT.drawGuide_12, UI_LAYOUT.drawGuide.text_09.x, UI_LAYOUT.drawGuide.text_09.y, UI_LAYOUT.drawGuide.text_09.fontSize, C.green, 700, 'center');
+  // 조작 그림: 제목 오른쪽 빈 자리에 판을 기울이면 옹기가 굴러가는 모습(ui/Cutscene.js). 글을 잘 못 읽는 어린이용.
+  if(typeof Cutscene !== 'undefined') { PageUI.lock(1); Cutscene.drawGuideDemo(1054, 104, 446, 196); PageUI.lock(-1); }
   btn('select', UI_LAYOUT.drawGuide.btn_01.x, UI_LAYOUT.drawGuide.btn_01.y, UI_LAYOUT.drawGuide.btn_01.width, UI_LAYOUT.drawGuide.btn_01.height, UI_TEXT.drawGuide_13);
   btn('start', UI_LAYOUT.drawGuide.btn_02.x, UI_LAYOUT.drawGuide.btn_02.y, UI_LAYOUT.drawGuide.btn_02.width, UI_LAYOUT.drawGuide.btn_02.height, UI_TEXT.drawGuide_14, true);
 }
@@ -997,12 +999,29 @@ function drawOnggiStats() {
   });
   PageUI.lock(- 1);
 }
+/* 최적화: 플레이 중 UI(1600×1000 그림)는 화면에 보이는 값이 바뀔 때만 다시 그려 GPU로 올립니다.
+ * playUIKey는 drawPlay·저장 이름표·도착 이름표가 쓰는 값을 화면 단위(시계 0.1초, 다이얼 픽셀 칸, 각도 1°)로 묶은 문자열입니다.
+ * drawPlay에 새로 보이는 값을 넣으면 여기에도 넣어 주세요(안 넣으면 그 값이 바뀌어도 화면이 늦게 바뀝니다). */
+function playUIKey() {
+  const q = (v, step) => Math.round(v / step);
+  const st = STAGES [stage] || {}, tilt = Math.hypot(angle, tiltZ);
+  const knob = GAME_CONFIG.ui.joystickKnobTravel * stick.r;
+  // 저장·도착 이름표는 판 기울기와 옹기 위치를 따라 움직이므로, 실제로 보일 때만 그 값을 넣습니다.
+  // 저장 이름표: 체크포인트에서 1.65 안(drawSaveLabels와 같은 조건). 도착 이름표: 퀴즈가 아닌 마지막 맵.
+  const nearSave = st.editorStage && ! falling && (st.checkpointBlocks || []).some(m => Math.hypot(px - m.x, pz - m.z) <= 1.7);
+  const labels = nearSave || (stage === STAGES.length - 1 && ! st.quiz) ? [q(angle, .01), q(tiltZ, .01), q(px, .05), q(pz, .05)].join() : '';
+  // 시계 두 개(이번 맵·전체)는 같은 0.1초 박자로 함께 바뀌게 simulationTime 기준으로 묶습니다.
+  return [stage, Math.floor(simulationTime * 10), PlayRecord.best?.time, failures, checkpoint.index,
+    done, falling, toastTime > 0 ? toast : '', GyroInput.isActive(), stick.id, q(stick.x * knob, 2), q(stick.y * knob, 2),
+    // 다이얼 손잡이는 픽셀 화면에서 4px 칸으로만 움직이므로 그 칸 단위로 비교합니다.
+    q(angle / STICK_LIMIT * (isPixel() ? 46 : 53), isPixel() ? 4 : 2), q(tiltZ / STICK_LIMIT * (isPixel() ? 46 : 53), isPixel() ? 4 : 2), Math.round(tilt * 180 / Math.PI), labels, I18N.lang].join('|');
+}
 /** 매개변수 없음. @returns {void} 플레이 중 왼쪽 아래에 이번 맵/전체 시간과 최고 기록을 표시. */
 function drawPlayRecord() {
   const box = UI_LAYOUT.drawPlay.record, best = PlayRecord.best;
   PageUI.lock(1);
   fillRound(box.x, box.y, box.width, box.height, C.paper, box.radius);
-  [[UI_TEXT.drawPlay_record_stage, PlayRecord.format(elapsed)], [UI_TEXT.drawPlay_record_total, PlayRecord.format(totalTime)],
+  [[UI_TEXT.drawPlay_record_stage, PlayRecord.formatShort(elapsed)], [UI_TEXT.drawPlay_record_total, PlayRecord.formatShort(totalTime)],
     [UI_TEXT.drawPlay_record_best, best ? PlayRecord.format(best.time) : '-']].forEach(([name, value], i) => {
     const y = box.y + box.height * (i * 2 + 1) / 6;
     text(name, box.x + 24, y, box.fontSize, C.muted, 600);
@@ -1108,6 +1127,7 @@ function drawUI(preview = false) {
   if(screen === 'guide') drawGuide();
   if(screen === 'story') drawStory();
   if(screen === 'monologue') drawMonologue();
+  if(screen === 'cutscene') Cutscene.draw();   // 오프닝 만화 컷(ui/Cutscene.js)
   if(screen === 'play') {
     PageUI.lock(1);
     drawSaveLabels();

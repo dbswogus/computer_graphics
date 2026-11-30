@@ -124,10 +124,15 @@ function identity() {
  * 주의: 위 목록은 본문에서 참조하는 함수 순서이며 조건문에 따라 일부는 호출되지 않습니다.
  */
 function mul(a, b) {
-  const o = new Float32Array(16);
-  for(let c = 0; c < 4; c ++) for(let r = 0; r < 4; r ++) for(let k = 0; k < 4; k ++) o [c * 4 + r] += a [k * 4 + r] * b [c * 4 + k];
+  return mulInto(new Float32Array(16), a, b);
+}
+/** @param o {Float32Array} 결과를 쓸 16칸(a·b와 같은 배열이면 안 됨). @returns {Float32Array} o = a × b.
+ * 최적화: 매 프레임 수백 번 부르는 그리기 경로에서 새 배열을 만들지 않고 미리 만든 배열에 씁니다(휴대폰 GC 끊김 감소). */
+function mulInto(o, a, b) {
+  for(let c = 0; c < 4; c ++) for(let r = 0; r < 4; r ++) o [c * 4 + r] = a [r] * b [c * 4] + a [4 + r] * b [c * 4 + 1] + a [8 + r] * b [c * 4 + 2] + a [12 + r] * b [c * 4 + 3];
   return o;
 }
+const DRAW_MVP = new Float32Array(16), BLOCK_LOCAL = new Float32Array(16), BLOCK_WORLD = new Float32Array(16);
 /**
  * [읽기 9: 렌더링 기반 / 함수 번호 6] translate
  * 역할: 위치 이동 행렬을 만듭니다.
@@ -667,7 +672,7 @@ function boxMesh() {
 function draw(m, mat, col, kind = 0, shine = kind ? GAME_CONFIG.lighting.gloss.earth : GAME_CONFIG.lighting.gloss.block, { origin, param = 0, spin = 0 } = {}) {
   if(Lighting.drawDepth(m, mat)) return;
   gl.useProgram(p3);
-  gl.uniformMatrix4fv(loc.mvp, false, mul(vp, mat));
+  gl.uniformMatrix4fv(loc.mvp, false, mulInto(DRAW_MVP, vp, mat));
   Lighting.apply(p3, mat, shine);
   gl.uniform3fv(loc.color, rgb(col));
   gl.uniform1f(loc.material, Number(kind));
@@ -697,7 +702,12 @@ function draw(m, mat, col, kind = 0, shine = kind ? GAME_CONFIG.lighting.gloss.e
  * 주의: 위 목록은 본문에서 참조하는 함수 순서이며 조건문에 따라 일부는 호출되지 않습니다.
  */
 function block(parent, x, y, z, sx, sy, sz, color, ang = 0, earth = false) {
-  draw(cube, mul(parent, mul(translate(x, y, z), mul(rz(ang), scale(sx, sy, sz)))), color, earth);
+  // translate × rz(ang) × scale을 바로 채우고 부모와 곱합니다(배열 7개 대신 0개). draw()는 행렬을 저장하지 않고 바로 씁니다.
+  const c = Math.cos(ang), s = Math.sin(ang), m = BLOCK_LOCAL;
+  m.fill(0);
+  m [0] = c * sx; m [1] = s * sx; m [4] = - s * sy; m [5] = c * sy; m [10] = sz;
+  m [12] = x; m [13] = y; m [14] = z; m [15] = 1;
+  draw(cube, mulInto(BLOCK_WORLD, parent, m), color, earth);
 }
 /** 매개변수 없음. @returns {void} 16:10 게임 화면이 놓이는 캔버스 영역으로 뷰포트를 맞춥니다. */
 /** 매개변수 없음. @returns {number[4]} 게임 화면이 놓이는 캔버스 영역 [x, y, 폭, 높이](WebGL 픽셀, 아래에서부터). */

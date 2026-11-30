@@ -270,7 +270,7 @@ const MapEditor = (() => {
       if (!testing) originalStages = [...STAGES];
       for(const st of STAGES)releaseGeometry(st);
       STAGES.splice(0,STAGES.length,...custom); testing=true;
-      rebuild(); PlayRecord.start(); startStage(0); screen='play';PageUI.enterStage(true);dirty=true;
+      rebuild(); PlayRecord.start(); startStage(0); screen='play';PageUI.enterStage(true,playingMaps===maps);dirty=true;   // 전체 맵 테스트일 때만 오프닝 컷씬
       panel.hidden=true;launchButton.textContent='편집으로 돌아가기';clearInput();canvas.focus();
       const bgm=StudioUI.settings.bgmAssetId;
       if(bgm)AssetBank.playSound(bgm).catch(()=>notify('BGM을 재생하지 못했습니다. 미리 듣기로 오디오 파일을 확인하세요.',5));

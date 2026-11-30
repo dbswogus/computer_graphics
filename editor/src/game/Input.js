@@ -243,6 +243,11 @@ function onKeyDown(e) {
     return;
   }
   if(SettingsMenu.isOpen()) return;
+  if(screen === 'cutscene' &&(e.key === 'Enter' || e.key === ' ')) {   // 컷씬: 다음 장면
+    e.preventDefault();
+    if(! e.repeat) action('cutscene-next');
+    return;
+  }
   if(screen === 'monologue' &&(e.key === 'Enter' || e.key === ' ')) {
     e.preventDefault();
     if(! e.repeat) action('dialogue-next');
