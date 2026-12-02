@@ -60,8 +60,8 @@ function resize() {
   HUD_SCALE = wide && vw >= vh ? clamp(fit.readableScale / ratio, 1, fit.maxHudScale) : 1;
   // 톱니 버튼(화면 오른쪽 위 약 48 CSS 픽셀)과 맵 표시(디자인 오른쪽 여백 55)가 겹치지 않게 합니다.
   HUD_TOP_RIGHT_PAD = wide ? Math.max(0, 48 / ratio - 55 * HUD_SCALE) : 0;
-  // 맵 표시 아래(디자인 89)가 커진 만큼 O/X 문제 띠(디자인 112부터)를 내립니다.
-  QUIZ_DROP = wide ? Math.max(0, 89 * HUD_SCALE + 10 - 112) : 0;
+  // 맵 표시 아래(디자인 89 + 픽셀 테두리·그림자 약 10)가 커진 만큼 O/X 문제 띠(디자인 112부터)를 내립니다. 간격 14.
+  QUIZ_DROP = wide && HUD_SCALE > 1 ? Math.max(0, (89 + 10) * HUD_SCALE + 14 - 112) : 0;   // HUD를 키운 화면(폰 가로)에서만. PC는 그대로
   if(ui.width !== VW) ui.width = VW;
   layout = {
     x :(vw - VW * ratio) / 2,

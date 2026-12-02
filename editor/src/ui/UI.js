@@ -881,7 +881,9 @@ function drawPlay() {
       ctx.font = pixelFont(size * scale);
       const msg = wrapText(I18N.t(toast), TOAST_BUBBLE.maxWidth - 56), lines = msg.split('\n');
       const w = Math.min(TOAST_BUBBLE.maxWidth, Math.max(...lines.map(l => ctx.measureText(l).width)) + 56), h = lines.length * lh + 34;
-      const bx = TOAST_BUBBLE.x, by = TOAST_BUBBLE.centerY - h / 2;
+      // 넓은 화면(폰 가로)에서 HUD가 커지면 왼쪽 아래 기록판과 겹치지 않게, 말풍선 아래 끝을 기록판 위로 올림
+      const rec = UI_LAYOUT.drawPlay.record, recTop = H + (rec.y - H) * HUD_SCALE;
+      const bx = TOAST_BUBBLE.x, by = Math.max(8, Math.min(TOAST_BUBBLE.centerY - h / 2, (recTop - 12) / HUD_SCALE - h));
       fillRound(bx, by, w, h, 'bubble-left', 0);
       text(msg, bx + w / 2, by + 17 + lh / 2, size, falling ? C.orange : C.green, 700, 'center');
     } else {

@@ -244,9 +244,9 @@ const MapMaker = (() => {
     `;
     document.head.append(style);
     panel = document.createElement('section'); panel.id = 'maker'; panel.hidden = true;
-    panel.innerHTML = '<header><h2></h2><span id="maker-map-label"></span><span id="maker-maps"></span><button id="maker-delete"></button></header>' +
+    panel.innerHTML = '<header><h2></h2><span id="maker-map-label"></span><span id="maker-maps"></span><button id="maker-delete"></button><button id="maker-close"></button></header>' +
       '<div id="maker-tools"></div><div id="maker-board-wrap"><canvas id="maker-board"></canvas></div>' +
-      '<footer><span id="maker-message" role="status"></span><button id="maker-play"></button><button id="maker-play-all"></button><button id="maker-close"></button></footer>';
+      '<footer><span id="maker-message" role="status"></span><button id="maker-play"></button><button id="maker-play-all"></button></footer>';
     document.body.append(panel);
     board = panel.querySelector('#maker-board'); message = panel.querySelector('#maker-message');
     const toolbar = panel.querySelector('#maker-tools');
