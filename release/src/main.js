@@ -21,9 +21,11 @@
  * - 해상도만 바꿀 때는 applyRenderScale(Camera.js): resize()와 달리 누르고 있는 조이스틱·키를 놓지 않음.
  * - 맵을 시작하거나 게임 화면에 들어온 뒤 3초는 재지 않음(처음 준비하느라 끊기는 것을 '느린 기기'로 착각하지 않게).
  * - 0.1초가 넘는 한 번의 멈칫은 평균에서 뺌.
+ * - '느림'은 프레임 간격만이 아니라 실제로 일한 시간(물리+그리기)도 함께 봄: 간격이 기준보다 길고 일한 시간도 기준의 절반을 넘을 때만.
+ *   아이폰 저전력 모드·사이트 틀처럼 기기가 일부러 초당 30번으로 묶은 경우(일은 금방 끝나고 기다리기만 함)는 화질을 낮추지 않습니다.
  * - 다시 충분히 빨라지면(평균이 기준의 60% 아래) 다음 '안 보이는 순간'에 해상도를 한 단계 되돌림. 낮춘 뒤 10초는 유지(오르락내리락 방지). */
 const MIN_RENDER_SCALE = .65;
-let slowTime = 0, slowFrames = 0, qualityWarmup = 3, qualityStage = - 1, qualityWasPlay = false, qualityCooldown = 0, qualityHoldUp = 0, qualityPending = 0;
+let slowTime = 0, slowFrames = 0, workTime = 0, qualityWarmup = 3, qualityStage = - 1, qualityWasPlay = false, qualityCooldown = 0, qualityHoldUp = 0, qualityPending = 0;
 /** @param dir {number} 1: 한 단계 가볍게, -1: 한 단계 되돌림. @returns {boolean} 바꿨으면 true. */
 function stepQuality(dir) {
   const pixels = Math.min(window.devicePixelRatio || 1, GAME_CONFIG.camera.maxPixelRatio);
@@ -37,26 +39,27 @@ function stepQuality(dir) {
   if(Lighting.shadowLevel < 2) { Lighting.setShadowLevel(2); return true; }
   return false;
 }
-function adaptQuality(dt) {
+function adaptQuality(dt, work = dt) {
   const play = screen === 'play';
   if(! play) {
     // 안 보이는 순간: 미뤄 둔 한 단계를 지금 바꿈
     if(qualityPending) { stepQuality(qualityPending); qualityPending = 0; }
     qualityWasPlay = false; return;
   }
-  if(qualityStage !== stage || ! qualityWasPlay) { qualityWarmup = 3; slowTime = slowFrames = 0; qualityStage = stage; }
+  if(qualityStage !== stage || ! qualityWasPlay) { qualityWarmup = 3; slowTime = workTime = slowFrames = 0; qualityStage = stage; }
   qualityWasPlay = true;
   if(! dt) return;
   if(qualityWarmup > 0) { qualityWarmup -= dt; return; }
   qualityCooldown -= dt; qualityHoldUp -= dt;
   if(dt > .1) return;   // 한 번의 큰 멈칫은 빼고 잼
-  slowTime += dt; slowFrames ++;
+  slowTime += dt; workTime += work; slowFrames ++;
   if(slowTime < 2) return;
-  const average = slowTime / slowFrames * 1000, limit = GAME_CONFIG.camera.slowFrameMs;
-  slowTime = slowFrames = 0;
-  if(average > limit * 2 && qualityCooldown <= 0) { if(stepQuality(1)) qualityCooldown = 4; qualityPending = 0; return; }   // 이미 못 할 만큼 느림: 바로
-  if(average > limit) qualityPending = 1;                                                     // 다음 안 보이는 순간에 낮춤
-  else if(average < limit * .6 && renderScale < 1 && qualityHoldUp <= 0 && qualityPending <= 0) qualityPending = - 1;   // 다음 순간에 되돌림
+  const average = slowTime / slowFrames * 1000, busy = workTime / slowFrames * 1000, limit = GAME_CONFIG.camera.slowFrameMs;
+  slowTime = workTime = slowFrames = 0;
+  const struggling = busy > limit * .5;   // 실제로 일이 많아서 느린지(기기가 일부러 30번으로 묶은 게 아니라)
+  if(average > limit * 2 && struggling && qualityCooldown <= 0) { if(stepQuality(1)) qualityCooldown = 4; qualityPending = 0; return; }   // 이미 못 할 만큼 느림: 바로
+  if(average > limit && struggling) qualityPending = 1;                                                     // 다음 안 보이는 순간에 낮춤
+  else if((average < limit * .6 || busy < limit * .3) && renderScale < 1 && qualityHoldUp <= 0 && qualityPending <= 0) qualityPending = - 1;   // 다음 순간에 되돌림
 }
 function frame(ms) {
   if(contextLost) return;
@@ -67,13 +70,14 @@ function frame(ms) {
   // 조작 선택·설정 창이 열려 있으면 시간만 멈추고 화면은 계속 그립니다.
   if (GyroInput.isChoosing()) { acc = 0; GameSound.roll(0, false, R); if (!document.hidden) render(); requestAnimationFrame(frame); return; }
   if(! document.hidden) {
+    const workStart = performance.now();   // 자동 화질: 이 프레임에 실제로 일한 시간(물리+그리기)
     acc += dt;
     while(acc >= GAME_CONFIG.physics.fixedStep) {
       tick(GAME_CONFIG.physics.fixedStep);
       acc -= GAME_CONFIG.physics.fixedStep;
     }
     render();
-    adaptQuality(dt);
+    adaptQuality(dt, (performance.now() - workStart) / 1000);
   }
   // 구르는 소리: 바닥 위를 굴러가는 동안만, 속도에 맞춰 작게 냅니다.
   GameSound.roll(Math.hypot(vx, vz), screen === 'play' && ! falling && ! done && ! document.hidden && ! SettingsMenu.isOpen(), R);
