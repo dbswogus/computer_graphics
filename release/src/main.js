@@ -57,7 +57,8 @@ function adaptQuality(dt, work = dt) {
   const average = slowTime / slowFrames * 1000, busy = workTime / slowFrames * 1000, limit = GAME_CONFIG.camera.slowFrameMs;
   slowTime = workTime = slowFrames = 0;
   const struggling = busy > limit * .5;   // 실제로 일이 많아서 느린지(기기가 일부러 30번으로 묶은 게 아니라)
-  if(average > limit * 2 && struggling && qualityCooldown <= 0) { if(stepQuality(1)) qualityCooldown = 4; qualityPending = 0; return; }   // 이미 못 할 만큼 느림: 바로
+  if(average > limit * 2 && qualityCooldown <= 0)   // 20fps 밑: 일한 시간과 상관없이(GPU만 느린 기기는 일한 시간에 안 잡힐 수 있음. 30fps 묶임은 여기 안 걸림)
+    { if(stepQuality(1)) qualityCooldown = 4; qualityPending = 0; return; }   // 이미 못 할 만큼 느림: 바로
   if(average > limit && struggling) qualityPending = 1;                                                     // 다음 안 보이는 순간에 낮춤
   else if((average < limit * .6 || busy < limit * .3) && renderScale < 1 && qualityHoldUp <= 0 && qualityPending <= 0) qualityPending = - 1;   // 다음 순간에 되돌림
 }
