@@ -11,24 +11,52 @@
  * 다음에 읽을 함수: tick → render
  * 주의: 위 목록은 본문에서 참조하는 함수 순서이며 조건문에 따라 일부는 호출되지 않습니다.
  */
-/* 자동 화질: 게임 중 1.5초 동안 평균 프레임이 GAME_CONFIG.camera.slowFrameMs보다 길면 한 단계씩 가볍게 합니다.
- * 순서: ① 그림자 해상도 절반 → ② renderScale 0.8배씩(최저 0.5배, 픽셀 밀도는 1 밑으로 내리지 않음, Camera.js resize) → ③ 그림자 끄기(네모 그림자).
- * 그림자는 매 프레임 모든 물체를 한 번 더 그리므로, 해상도보다 먼저 줄이는 편이 화면 손해가 적습니다. */
-let slowTime = 0, slowFrames = 0;
-function adaptQuality(dt) {
-  if(screen !== 'play' || ! dt || Lighting.shadowLevel >= 2) return;
-  slowTime += dt; slowFrames ++;
-  if(slowTime < 1.5) return;
-  const average = slowTime / slowFrames * 1000;
-  slowTime = slowFrames = 0;
-  if(average <= GAME_CONFIG.camera.slowFrameMs) return;
-  if(Lighting.shadowLevel === 0) { Lighting.setShadowLevel(1); return; }
-  if(renderScale > .5 && Math.min(window.devicePixelRatio || 1, GAME_CONFIG.camera.maxPixelRatio) * renderScale > 1) {
-    renderScale = Math.max(.5, renderScale * .8);
-    resize();
-    return;
+/* 자동 화질: 게임 중 2초 동안 평균 프레임이 GAME_CONFIG.camera.slowFrameMs보다 길면 한 단계씩 가볍게 합니다.
+ * 순서: ① 그림자 해상도 절반 → ② renderScale 0.8배씩(최저 0.65배, 픽셀 밀도는 1 밑으로 내리지 않음) → ③ 그림자 끄기(네모 그림자).
+ * 그림자는 매 프레임 모든 물체를 한 번 더 그리므로, 해상도보다 먼저 줄이는 편이 화면 손해가 적습니다.
+ * 휴대폰·태블릿에서 뚝뚝 끊기며 해상도가 계속 내려가던 문제 때문에:
+ * - 게임 중에는 재기만 하고, 바꾸는 건 '안 보이는 순간'(맵을 깬 뒤·컷씬·독백·표지 등 게임 화면이 아닐 때)에 한 단계씩.
+ *   해상도·그림자를 바꾸면 화면·그림자 버퍼를 새로 만들어 한 번 멈칫하므로, 굴리는 도중에는 바꾸지 않습니다.
+ *   단, 평균이 기준의 2배(약 20fps 밑)로 이미 못 할 만큼 느리면 바로 한 단계 내림.
+ * - 해상도만 바꿀 때는 applyRenderScale(Camera.js): resize()와 달리 누르고 있는 조이스틱·키를 놓지 않음.
+ * - 맵을 시작하거나 게임 화면에 들어온 뒤 3초는 재지 않음(처음 준비하느라 끊기는 것을 '느린 기기'로 착각하지 않게).
+ * - 0.1초가 넘는 한 번의 멈칫은 평균에서 뺌.
+ * - 다시 충분히 빨라지면(평균이 기준의 60% 아래) 다음 '안 보이는 순간'에 해상도를 한 단계 되돌림. 낮춘 뒤 10초는 유지(오르락내리락 방지). */
+const MIN_RENDER_SCALE = .65;
+let slowTime = 0, slowFrames = 0, qualityWarmup = 3, qualityStage = - 1, qualityWasPlay = false, qualityCooldown = 0, qualityHoldUp = 0, qualityPending = 0;
+/** @param dir {number} 1: 한 단계 가볍게, -1: 한 단계 되돌림. @returns {boolean} 바꿨으면 true. */
+function stepQuality(dir) {
+  const pixels = Math.min(window.devicePixelRatio || 1, GAME_CONFIG.camera.maxPixelRatio);
+  if(dir < 0) {
+    if(renderScale >= 1) return false;
+    renderScale = Math.min(1, renderScale * 1.25); applyRenderScale(); return true;
   }
-  Lighting.setShadowLevel(2);
+  qualityHoldUp = 10;
+  if(Lighting.shadowLevel === 0) { Lighting.setShadowLevel(1); return true; }
+  if(renderScale > MIN_RENDER_SCALE && pixels * renderScale > 1) { renderScale = Math.max(MIN_RENDER_SCALE, renderScale * .8); applyRenderScale(); return true; }
+  if(Lighting.shadowLevel < 2) { Lighting.setShadowLevel(2); return true; }
+  return false;
+}
+function adaptQuality(dt) {
+  const play = screen === 'play';
+  if(! play) {
+    // 안 보이는 순간: 미뤄 둔 한 단계를 지금 바꿈
+    if(qualityPending) { stepQuality(qualityPending); qualityPending = 0; }
+    qualityWasPlay = false; return;
+  }
+  if(qualityStage !== stage || ! qualityWasPlay) { qualityWarmup = 3; slowTime = slowFrames = 0; qualityStage = stage; }
+  qualityWasPlay = true;
+  if(! dt) return;
+  if(qualityWarmup > 0) { qualityWarmup -= dt; return; }
+  qualityCooldown -= dt; qualityHoldUp -= dt;
+  if(dt > .1) return;   // 한 번의 큰 멈칫은 빼고 잼
+  slowTime += dt; slowFrames ++;
+  if(slowTime < 2) return;
+  const average = slowTime / slowFrames * 1000, limit = GAME_CONFIG.camera.slowFrameMs;
+  slowTime = slowFrames = 0;
+  if(average > limit * 2 && qualityCooldown <= 0) { if(stepQuality(1)) qualityCooldown = 4; qualityPending = 0; return; }   // 이미 못 할 만큼 느림: 바로
+  if(average > limit) qualityPending = 1;                                                     // 다음 안 보이는 순간에 낮춤
+  else if(average < limit * .6 && renderScale < 1 && qualityHoldUp <= 0 && qualityPending <= 0) qualityPending = - 1;   // 다음 순간에 되돌림
 }
 function frame(ms) {
   if(contextLost) return;

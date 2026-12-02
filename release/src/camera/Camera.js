@@ -80,6 +80,17 @@ function resize() {
   clearInput();
   dirty = true;
 }
+/** 매개변수 없음. @returns {void} 자동 화질(main.js adaptQuality) 전용: 3D 해상도(renderScale)만 바꿉니다.
+ * resize()와 달리 입력(조이스틱·누른 키)·UI 크기·배치는 건드리지 않아 화면 크기 바꿀 때처럼 조작이 끊기지 않습니다. */
+function applyRenderScale() {
+  const dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, GAME_CONFIG.camera.maxPixelRatio) * renderScale);
+  if(! layout || Math.abs(dpr - layout.dpr) < .01) return;
+  layout.dpr = dpr;
+  canvas.width = Math.round(innerWidth * dpr);
+  canvas.height = Math.round(innerHeight * dpr);
+  gl.viewport(0, 0, canvas.width, canvas.height);
+  dirty = true;
+}
 /** @param size {number} 원근: 중심까지 거리 / 직교: 화면 세로 절반 길이. @param cx {number} 바라보는 월드 X.
  * @param cz {number} 바라보는 월드 Z. @param offsetY {number} 화면 상하 이동, 월드 단위. @returns {Float32Array} 뷰·투영 행렬. */
 function cameraView(size, cx, cz, offsetY = 0) {
