@@ -200,7 +200,10 @@ const AssetBank = (() => {
 
   function hasModelUV(id) {return Boolean(resources.get(id)?.mesh?.uv);}
 
+  let modelLoc = null;
   function drawModel(id, geometry, model, color, shine = GAME_CONFIG.lighting.gloss.block) {
+    // 최적화: 느린 기기라 자동 화질이 그림자를 줄였으면(shadowLevel≥1) 배치한 OBJ 장식은 그림자를 그리지 않음(전시실처럼 모델이 많은 맵에서 정점 절반)
+    if (Lighting.inShadowPass && Lighting.shadowLevel >= 1) return;
     if (Lighting.drawDepth(geometry,model)) return;
     const image=resources.get(StudioUI.settings.modelTextures?.[id]);
     if (!geometry.uv || !image?.texture) {
@@ -212,12 +215,13 @@ const AssetBank = (() => {
       Lighting.precision+'uniform sampler2D picture;uniform vec3 baseColor;in vec3 uv;'+Lighting.fragment+'void main(){vec4 c=texture(picture,uv.xy);fragColor=vec4(shade(mix(baseColor,c.rgb,c.a*uv.z)),1.);}'
     );
     gl.useProgram(modelProgram);
-    gl.uniformMatrix4fv(gl.getUniformLocation(modelProgram,'mvp'),false,mul(vp,model));
+    modelLoc ||= {mvp:gl.getUniformLocation(modelProgram,'mvp'),baseColor:gl.getUniformLocation(modelProgram,'baseColor'),picture:gl.getUniformLocation(modelProgram,'picture')};   // 위치는 한 번만 찾아 둠
+    gl.uniformMatrix4fv(modelLoc.mvp,false,mul(vp,model));
     Lighting.apply(modelProgram,model,shine);
-    gl.uniform3fv(gl.getUniformLocation(modelProgram,'baseColor'),rgb(color));
+    gl.uniform3fv(modelLoc.baseColor,rgb(color));
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D,image.texture);
-    gl.uniform1i(gl.getUniformLocation(modelProgram,'picture'),0);
+    gl.uniform1i(modelLoc.picture,0);
     drawMesh(geometry);
   }
 

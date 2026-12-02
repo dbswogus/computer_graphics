@@ -309,3 +309,5 @@ function onWebGLContextLost(e) {
   document.getElementById('error').textContent = '그래픽 연결이 잠시 끊겼어요. 페이지를 새로 열어 주세요.';
 }
 canvas.addEventListener('webglcontextlost', onWebGLContextLost);
+// 휴대폰에서 다른 앱에 갔다 오면 그래픽 연결이 끊겼다가 돌아오곤 합니다. 돌아오면 알아서 새로 불러옵니다(직접 새로고침하지 않아도 되게).
+canvas.addEventListener('webglcontextrestored', () => location.reload());

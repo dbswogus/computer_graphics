@@ -199,6 +199,12 @@ const Obstacles = (() => {
     const root = mul(base, mul(translate(q.x, 0, q.z), scale(size, size, size)));
     const options = { origin : [q.x, y, q.z], spin };
     draw(cylinder(), mul(root, mul(translate(0, .1, 0), scale(.17, .2, .17))), '#5a3b27', MATERIAL.wood, undefined, options);
+    // 최적화: 그림자 패스에서는 원판·그릇을 같은 크기의 단순한 원기둥으로(그림자 모양은 거의 같고 정점은 약 1/10).
+    if(Lighting.inShadowPass) {
+      draw(cylinder(), mul(root, mul(translate(0, .245, 0), scale(.485, .11, .485))));
+      draw(cylinder(), mul(root, mul(translate(.014, .5, 0), scale(.25, .4, .25))));
+      return;
+    }
     const turning = mul(root, ry(spin));
     draw(parts.head, turning, '#8a6040', MATERIAL.wheel, gloss.prop, { ... options, param : size * .485 });
     // 살짝 중심이 어긋난 채 돌아 손으로 빚는 느낌을 줍니다.

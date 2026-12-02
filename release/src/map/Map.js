@@ -199,7 +199,7 @@ function buildStageGeometry() {
         if(! sunken.has(ix + ',' + (iz - 1))) face([[x, low, z], [X, low, z], [X, 0, z], [x, 0, z]], [0, 0, 1], pv, pn);
         if(! sunken.has(ix + ',' + (iz + 1))) face([[x, low, Z], [X, low, Z], [X, 0, Z], [x, 0, Z]], [0, 0, - 1], pv, pn);
       }
-      const solidFloor = key => cells.has(key) || sunken.has(key);
+      const solidFloor = key => cells.has(key) || sunken.has(key), fullCells = new Set();
       for(const key of cells) {
         const [ix,
         iz] = key.split(',').map(Number),
@@ -208,7 +208,10 @@ function buildStageGeometry() {
         X = x + step,
         Z = z + step;
         const top = Obstacles.floorPolygon([[x, Z], [X, Z], [X, z], [x, z]], surface.holes);
-        for(let i = 1; top && i < top.length - 1; i ++) for(const p of [top [0], top [i], top [i + 1]]) {
+        // 최적화: 구멍에 안 걸린 온전한 칸은 아래에서 가로로 이어 붙여 한 사각형으로(바닥 정점 수만 개 → 수천 개, 그림자 패스까지 2배 효과).
+        const area = top && top.length === 4 ? Math.abs(top.reduce((acc, p, i) => acc + p [0] * top [(i + 1) % 4] [1] - top [(i + 1) % 4] [0] * p [1], 0)) / 2 : 0;
+        if(Math.abs(area - step * step) < 1e-6) fullCells.add(key);
+        else for(let i = 1; top && i < top.length - 1; i ++) for(const p of [top [0], top [i], top [i + 1]]) {
           vv.push(p [0], 0, p [1]);
           nn.push(0, 1, 0);
         }
@@ -216,6 +219,13 @@ function buildStageGeometry() {
         if(! solidFloor((ix + 1) + ',' + iz)) face([[X, - .42, Z], [X, - .42, z], [X, 0, z], [X, 0, Z]], [1, 0, 0]);
         if(! solidFloor(ix + ',' +(iz - 1))) face([[X, - .42, z], [x, - .42, z], [x, 0, z], [X, 0, z]], [0, 0, - 1]);
         if(! solidFloor(ix + ',' +(iz + 1))) face([[x, - .42, Z], [X, - .42, Z], [X, 0, Z], [x, 0, Z]], [0, 0, 1]);
+      }
+      for(let iz = 0; iz < nz; iz ++) for(let ix = 0; ix < nx; ix ++) {
+        if(! fullCells.has(ix + ',' + iz)) continue;
+        let end = ix; while(fullCells.has((end + 1) + ',' + iz)) end ++;
+        const x = minX + ix * step, X = minX + (end + 1) * step, z = minZ + iz * step, Z = z + step;
+        for(const p of [[x, Z], [X, Z], [X, z], [x, Z], [X, z], [x, z]]) { vv.push(p [0], 0, p [1]); nn.push(0, 1, 0); }
+        ix = end;
       }
       for(const key of outer) {
         const [ix,
