@@ -205,8 +205,7 @@ const Lighting = (() => {
   /** 매개변수 없음. @returns {void} 화면 그리기로 복귀. */
   function endShadow() {
     shadowPass = false;
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    applyViewport();
+    bindSceneTarget();   // 화면(또는 낮은 해상도 3D 그림판, Renderer.js)으로 돌아감
   }
 
   /** @param geometry {object} 메시. @param model {Float32Array} 월드 변환. @returns {boolean} 그림자 패스라서 깊이만 그렸으면 true. */

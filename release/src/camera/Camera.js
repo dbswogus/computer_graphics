@@ -48,7 +48,8 @@ function hudRect(anchor, [l, t, r, b]) {
   return [x0, y0, x1, y1];
 }
 function resize() {
-  const dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, GAME_CONFIG.camera.maxPixelRatio) * renderScale),
+  // 캔버스(UI 포함)는 늘 원래 해상도. 자동 화질의 renderScale은 게임 중 3D 그림판에만 씀(Renderer.js render).
+  const dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, GAME_CONFIG.camera.maxPixelRatio)),
   vw = innerWidth,
   vh = innerHeight,
   wide = wideScreen(), fit = GAME_CONFIG.camera.screenFit;
@@ -80,17 +81,9 @@ function resize() {
   clearInput();
   dirty = true;
 }
-/** 매개변수 없음. @returns {void} 자동 화질(main.js adaptQuality) 전용: 3D 해상도(renderScale)만 바꿉니다.
- * resize()와 달리 입력(조이스틱·누른 키)·UI 크기·배치는 건드리지 않아 화면 크기 바꿀 때처럼 조작이 끊기지 않습니다. */
-function applyRenderScale() {
-  const dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, GAME_CONFIG.camera.maxPixelRatio) * renderScale);
-  if(! layout || Math.abs(dpr - layout.dpr) < .01) return;
-  layout.dpr = dpr;
-  canvas.width = Math.round(innerWidth * dpr);
-  canvas.height = Math.round(innerHeight * dpr);
-  gl.viewport(0, 0, canvas.width, canvas.height);
-  dirty = true;
-}
+/** 매개변수 없음. @returns {void} 자동 화질(main.js adaptQuality) 전용: 3D 해상도(renderScale)가 바뀌었음을 알림.
+ * 캔버스·UI·입력은 그대로 두고, 다음 그리기에서 3D 그림판(Renderer.js ensureSceneTarget)만 새 크기로 만듭니다. */
+function applyRenderScale() { dirty = true; }
 /** @param size {number} 원근: 중심까지 거리 / 직교: 화면 세로 절반 길이. @param cx {number} 바라보는 월드 X.
  * @param cz {number} 바라보는 월드 Z. @param offsetY {number} 화면 상하 이동, 월드 단위. @returns {Float32Array} 뷰·투영 행렬. */
 function cameraView(size, cx, cz, offsetY = 0) {

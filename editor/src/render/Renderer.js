@@ -487,6 +487,45 @@ const quad = gl.createVertexArray();
 gl.bindVertexArray(quad);
 vertexBuffer(0, [- 1, - 1, 1, - 1, - 1, 1, - 1, 1, 1, - 1, 1, 1], 2);
 gl.bindVertexArray(null);
+/* 자동 화질(main.js adaptQuality)로 3D만 낮은 해상도로 그리기.
+ * 캔버스(=UI)는 늘 원래 해상도 그대로 두고, 게임 중 3D 장면만 renderScale 배 크기의 그림판(sceneTarget)에 그린 뒤
+ * 화면 전체로 부드럽게 늘려 붙이고(ps), 그 위에 UI를 원래 해상도로 덮습니다. 글자·버튼은 절대 흐려지지 않습니다.
+ * 캔버스 크기를 바꾸지 않으므로 화질을 바꿀 때 화면 버퍼를 새로 만드는 멈칫도 없습니다(작은 그림판만 새로 만듦). */
+const ps = program(`
+  layout(location=0) in vec2 position;
+  out vec2 uv;
+  void main() { uv=(position+1.)*.5; gl_Position=vec4(position,0.,1.); }
+`, Lighting.precision + `
+  uniform sampler2D image;
+  in vec2 uv;
+  void main() { fragColor=vec4(texture(image,uv).rgb,1.); }
+`);
+const sceneImage = gl.getUniformLocation(ps, 'image');
+let sceneTarget = null, targetScale = 1;   // targetScale: 지금 그리는 대상의 배율(1 = 화면에 바로)
+/** @param w @param h {number} 그림판 크기(픽셀). @returns {object|null} 색 텍스처 + 깊이 버퍼. 못 만들면 null(그냥 화면에 그림). */
+function ensureSceneTarget(w, h) {
+  if(sceneTarget && sceneTarget.w === w && sceneTarget.h === h) return sceneTarget;
+  if(sceneTarget) { gl.deleteFramebuffer(sceneTarget.fb); gl.deleteTexture(sceneTarget.texture); gl.deleteRenderbuffer(sceneTarget.depth); sceneTarget = null; }
+  const texture = gl.createTexture(), depth = gl.createRenderbuffer(), fb = gl.createFramebuffer();
+  gl.bindTexture(gl.TEXTURE_2D, texture);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  for(const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+  gl.bindRenderbuffer(gl.RENDERBUFFER, depth);
+  gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, w, h);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
+  gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, depth);
+  const ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  if(! ok) { gl.deleteFramebuffer(fb); gl.deleteTexture(texture); gl.deleteRenderbuffer(depth); return null; }
+  sceneTarget = { fb, texture, depth, w, h };
+  return sceneTarget;
+}
+/** 매개변수 없음. @returns {void} 3D를 그릴 대상(낮은 해상도 그림판 또는 화면)을 묶고 뷰포트를 맞춥니다(그림자 패스 뒤에도 Lighting.endShadow가 부름). */
+function bindSceneTarget() {
+  gl.bindFramebuffer(gl.FRAMEBUFFER, targetScale < 1 && sceneTarget ? sceneTarget.fb : null);
+  applyViewport();
+}
 const tex = gl.createTexture();
 gl.bindTexture(gl.TEXTURE_2D, tex);
 gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
@@ -712,7 +751,8 @@ function block(parent, x, y, z, sx, sy, sz, color, ang = 0, earth = false) {
 /** 매개변수 없음. @returns {void} 16:10 게임 화면이 놓이는 캔버스 영역으로 뷰포트를 맞춥니다. */
 /** 매개변수 없음. @returns {number[4]} 게임 화면이 놓이는 캔버스 영역 [x, y, 폭, 높이](WebGL 픽셀, 아래에서부터). */
 function viewportRect() {
-  return [Math.round(layout.x * layout.dpr), Math.round((innerHeight - layout.y - layout.h) * layout.dpr), Math.round(layout.w * layout.dpr), Math.round(layout.h * layout.dpr)];
+  const d = layout.dpr * targetScale;   // 낮은 해상도 3D 그림판에 그릴 때는 그 배율만큼 작게
+  return [Math.round(layout.x * d), Math.round((innerHeight - layout.y - layout.h) * d), Math.round(layout.w * d), Math.round(layout.h * d)];
 }
 function applyViewport() {
   gl.viewport(...viewportRect());
@@ -796,8 +836,24 @@ let lastUIDraw = 0;
 function render() {
   // 게임 화면과 메뉴 화면은 화면 맞춤이 달라서(Camera.js wideScreen) 화면이 바뀌면 다시 맞춥니다.
   if(wideScreen() !== layout.wide) resize();
-  applyViewport();
+  // 게임 중 자동 화질로 해상도를 낮췄으면 3D만 작은 그림판에 그린 뒤 화면 전체로 늘려 붙임(UI는 아래에서 원래 해상도로)
+  const scaled = screen === 'play' && renderScale < .999 && ensureSceneTarget(Math.max(1, Math.round(canvas.width * renderScale)), Math.max(1, Math.round(canvas.height * renderScale)));
+  targetScale = scaled ? sceneTarget.w / canvas.width : 1;
+  bindSceneTarget();
   scene();
+  if(scaled) {
+    targetScale = 1;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
+    gl.useProgram(ps);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, sceneTarget.texture);
+    gl.uniform1i(sceneImage, 0);
+    gl.bindVertexArray(quad);
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+    applyViewport();
+  }
   // 최적화: 게임 중에는 UI(기록·기울기 다이얼)를 초당 30번까지만 다시 그려 올립니다. 1600×1000 그림 올리기가 휴대폰에서 무겁습니다.
   const now = performance.now();
   if(dirty && (screen !== 'play' || now - lastUIDraw >= 30)) {
