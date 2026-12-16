@@ -4,8 +4,8 @@
 - **한 문장 설명:** 길을 잃은 작은 옹기를 판을 기울여 굴려서, 박물관이 문을 열기 전에 전시대로 데려다주는 3D 퍼즐 게임입니다. 가는 길에 옹기 O/X 퀴즈를 풀고, 마지막에는 실제 소장품 사진과 설명을 만납니다.
 - **대상 사용자:** 초등학생 이상, 가족 단위 관람객 누구나. 한국어·English·中文·日本語 지원.
 - **놓이는 곳:** 박물관 옹기 전시실 옆 체험용 키오스크(터치 화면)나 관람객 휴대폰. 부천시립박물관 소장 옹기 6종을 다룹니다.
-- **공개 URL:** (GitHub Pages를 켜면) `https://dbswogus.github.io/computer_graphics/release/` ← 배포 후 확인해서 고쳐 주세요
-- **시연 영상:** (추가 예정)
+- **공개 URL:** (GitHub Pages를 켜면) `https://dbswogus.github.io/computer_graphics/release/`
+- **시연 영상:** (https://youtu.be/J5a6YVOELVw?si=5ERUT7bvYg9joBLt)
 
 ## 어떻게 실행하는가
 ### 필요한 것
@@ -88,7 +88,7 @@ config/*.js·content/*.json ─(편집기/빌드)→ 프로젝트(JSON) ─→ S
 
 
 ## 자료 출처와 라이선스
-- **소장품 사진·정보:** 부천시립박물관(https://www.bcmuseum.or.kr). 저작권은 박물관에 있으며 비영리 용도로만 씁니다. 자세한 내용과 소장품별 링크는 `editor/assets/models/ONGGI_SOURCES.md`.
+- **소장품 사진·정보:** 부천시립박물관(https://www.bcmuseum.or.kr). 저작권은 박물관에 있으며 비영리 용도로만 씁니다.
 - **옹기 3D 모델·텍스처:** 팀이 `tools/make-onggi-assets.mjs`로 새로 만든 것(실제 유물의 정확한 복원 아님).
 - **글꼴:** 둥근모꼴(DungGeunMo, SIL OFL) 외 `editor/assets/fonts`의 글꼴들 — 각 배포처의 라이선스를 확인해 주세요.
 - **소리:** `editor/assets/sounds` — 출처를 적어 주세요.
